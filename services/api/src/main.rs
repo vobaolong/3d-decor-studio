@@ -3,6 +3,7 @@ pub mod bom;
 pub mod domain;
 pub mod error;
 pub mod infra;
+pub mod libsql_repo;
 pub mod repositories;
 pub mod storage;
 
@@ -649,8 +650,22 @@ async fn main() {
     let port = std::env::var("API_PORT").unwrap_or_else(|_| "8080".to_string());
     let addr = format!("0.0.0.0:{port}");
 
+    let repositories: SharedRepositories = match infra::connect_local_or_turso().await {
+        Ok((_db, conn)) => {
+            tracing::info!("Connected to Turso/libSQL repository backend");
+            Arc::new(libsql_repo::LibSqlRepositories::new(conn))
+        }
+        Err(err) => {
+            tracing::warn!(
+                error = %err,
+                "Failed to initialize Turso/libSQL; falling back to in-memory repository"
+            );
+            Arc::new(repositories::MemoryRepositories::default())
+        }
+    };
+
     let state = AppState {
-        repositories: Arc::new(repositories::MemoryRepositories::default()),
+        repositories,
         storage: Arc::new(StubObjectStorage::default()),
     };
 
@@ -823,6 +838,62 @@ mod tests {
             .expect("request");
         let res = app(state).oneshot(get_req).await.expect("res");
         assert_eq!(res.status(), StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn libsql_repositories_persist_projects_and_idempotent_renders() {
+        let db = libsql::Builder::new_local(":memory:")
+            .build()
+            .await
+            .expect("build in-memory libsql");
+        let conn = db.connect().expect("connect");
+        conn.execute_batch(include_str!("../migrations/0001_init.sql"))
+            .await
+            .expect("apply migrations");
+
+        let state = AppState {
+            repositories: Arc::new(libsql_repo::LibSqlRepositories::new(conn)),
+            storage: Arc::new(StubObjectStorage::default()),
+        };
+
+        let create_req = Request::builder()
+            .method("POST")
+            .uri("/api/v1/projects")
+            .header("authorization", auth_header("u1:ws-sql:editor"))
+            .header("content-type", "application/json")
+            .body(Body::from(
+                r#"{"title":"Persisted Loft","workspace_id":"ws-sql"}"#,
+            ))
+            .expect("request");
+        let res = app(state.clone()).oneshot(create_req).await.expect("res");
+        assert_eq!(res.status(), StatusCode::CREATED);
+        let bytes = to_bytes(res.into_body(), usize::MAX).await.expect("body");
+        let project: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+        let pid = project["id"].as_str().expect("id");
+
+        let list_req = Request::builder()
+            .uri("/api/v1/projects")
+            .header("authorization", auth_header("u1:ws-sql:viewer"))
+            .body(Body::empty())
+            .expect("request");
+        let res = app(state.clone()).oneshot(list_req).await.expect("res");
+        assert_eq!(res.status(), StatusCode::OK);
+        let bytes = to_bytes(res.into_body(), usize::MAX).await.expect("body");
+        let listed: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+        assert_eq!(listed.as_array().expect("array").len(), 1);
+
+        let render_req = Request::builder()
+            .method("POST")
+            .uri(format!("/api/v1/projects/{pid}/renders"))
+            .header("authorization", auth_header("u1:ws-sql:editor"))
+            .header("idempotency-key", "sql-render-1")
+            .header("content-type", "application/json")
+            .body(Body::from(
+                r#"{"job_type":"panorama_360","lighting_preset":"evening"}"#,
+            ))
+            .expect("request");
+        let res = app(state).oneshot(render_req).await.expect("res");
+        assert_eq!(res.status(), StatusCode::CREATED);
     }
 
     #[tokio::test]

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Camera, CheckCircle2, Download, Loader2, Sparkles, Sun, Sunset, Moon, X } from "lucide-react";
+import { Camera, CheckCircle2, Download, Loader2, Moon, Sparkles, Sun, Sunset, X } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import type { RenderJobType, RenderLightingPreset } from "@/lib/api/schema";
 import { useEditorStore } from "@/stores/useEditorStore";
@@ -32,9 +32,10 @@ type RenderPhase = "idle" | "rendering" | "done";
 export function RenderDialog({ projectId }: { projectId: string }) {
   const open = useEditorStore((s) => s.renderOpen);
   const setOpen = useEditorStore((s) => s.setRenderOpen);
+  const lighting = useEditorStore((s) => s.lightingPreset);
+  const setLighting = useEditorStore((s) => s.setLightingPreset);
 
   const [jobType, setJobType] = useState<RenderJobType>("image_hd");
-  const [lighting, setLighting] = useState<RenderLightingPreset>("daylight");
   const [phase, setPhase] = useState<RenderPhase>("idle");
   const [progress, setProgress] = useState(0);
   const [jobSource, setJobSource] = useState<"cloud" | "local" | null>(null);
@@ -163,7 +164,7 @@ export function RenderDialog({ projectId }: { projectId: string }) {
           </div>
 
           <div className="space-y-2">
-            <p className="text-[11px] font-medium tracking-wide text-zinc-400 uppercase">Lighting Mood</p>
+            <p className="text-[11px] font-medium tracking-wide text-zinc-400 uppercase">Lighting Mood (live preview)</p>
             <div className="grid grid-cols-3 gap-2">
               {LIGHTING_OPTIONS.map((opt) => (
                 <button

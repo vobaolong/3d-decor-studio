@@ -12,15 +12,15 @@ const TEMPLATES = [
   {
     id: "studio-loft",
     title: "Minimalist Studio Loft",
-    area: "27.0 m²",
-    desc: "Editable starter layout ready to customize wall paints, floor finishes, and BOM.",
+    area: "37.5 m²",
+    desc: "Airy 7.5m × 5.0m concrete-floor loft with dual windows, slate accent wall, and warm lounge seating.",
     accent: "from-amber-500/20 to-orange-500/10",
   },
   {
     id: "blank-room",
     title: "New Custom Space",
-    area: "Custom",
-    desc: "Open a dedicated workspace draft saved automatically in your browser.",
+    area: "20.0 m²",
+    desc: "Clean 5.0m × 4.0m empty room with an entry door, ready to draw walls, openings, and custom furniture.",
     accent: "from-zinc-700/40 to-zinc-800/20",
   },
 ];

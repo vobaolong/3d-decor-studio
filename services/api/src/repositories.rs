@@ -90,6 +90,16 @@ pub trait RenderJobRepository: Send + Sync {
     async fn get_render_job(&self, id: &str) -> Result<RenderJob, RepositoryError>;
 }
 
+pub trait StudioRepositories:
+    ProjectRepository + AssetRepository + RenderJobRepository + Send + Sync
+{
+}
+
+impl<T: ProjectRepository + AssetRepository + RenderJobRepository + Send + Sync> StudioRepositories
+    for T
+{
+}
+
 #[derive(Default)]
 pub struct MemoryRepositories {
     pub projects: RwLock<HashMap<String, Project>>,
@@ -252,4 +262,4 @@ impl RenderJobRepository for MemoryRepositories {
     }
 }
 
-pub type SharedRepositories = Arc<MemoryRepositories>;
+pub type SharedRepositories = Arc<dyn StudioRepositories>;

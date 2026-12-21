@@ -15,6 +15,7 @@ import {
   Grid3X3,
   Layers,
   Magnet,
+  Moon,
   MousePointer2,
   Palette,
   PanelLeft,
@@ -22,8 +23,11 @@ import {
   RotateCcw,
   Share2,
   Sparkles,
+  Sun,
+  Sunset,
   Trash2,
   Undo2,
+  Upload,
 } from "lucide-react";
 import {
   FURNITURE_CATALOG,
@@ -35,6 +39,8 @@ import {
   wallLength,
   type UnitSystem,
 } from "@/lib/geometry/floorplan";
+import type { RenderLightingPreset } from "@/lib/api/schema";
+import { useAssetStore } from "@/stores/useAssetStore";
 import { useEditorStore, type EditorTool, type ViewMode } from "@/stores/useEditorStore";
 import { useSceneStore } from "@/stores/useSceneStore";
 import { FloorPlanner2D } from "@/components/canvas2d/FloorPlanner2D";
@@ -43,11 +49,14 @@ import { CommandPalette } from "@/components/editor/CommandPalette";
 import { BomDialog } from "@/components/editor/BomDialog";
 import { RenderDialog } from "@/components/editor/RenderDialog";
 
+const LIGHTING_ORDER: RenderLightingPreset[] = ["daylight", "golden_hour", "evening"];
+
 export function StudioEditor({ projectId }: { projectId: string }) {
   const scene = useSceneStore((s) => s.scene);
   const projectTitle = useSceneStore((s) => s.projectTitle);
   const setProjectTitle = useSceneStore((s) => s.setProjectTitle);
   const loadScene = useSceneStore((s) => s.loadScene);
+  const loadTemplate = useSceneStore((s) => s.loadTemplate);
   const resetDemo = useSceneStore((s) => s.resetDemo);
   const addObject = useSceneStore((s) => s.addObject);
   const updateWall = useSceneStore((s) => s.updateWall);
@@ -59,6 +68,7 @@ export function StudioEditor({ projectId }: { projectId: string }) {
   const mode = useEditorStore((s) => s.mode);
   const tool = useEditorStore((s) => s.tool);
   const unit = useEditorStore((s) => s.unit);
+  const lightingPreset = useEditorStore((s) => s.lightingPreset);
   const snapEnabled = useEditorStore((s) => s.snapEnabled);
   const showCeiling = useEditorStore((s) => s.showCeiling);
   const lowPerfMode = useEditorStore((s) => s.lowPerfMode);
@@ -70,6 +80,7 @@ export function StudioEditor({ projectId }: { projectId: string }) {
   const setMode = useEditorStore((s) => s.setMode);
   const setTool = useEditorStore((s) => s.setTool);
   const setUnit = useEditorStore((s) => s.setUnit);
+  const setLightingPreset = useEditorStore((s) => s.setLightingPreset);
   const toggleSnap = useEditorStore((s) => s.toggleSnap);
   const toggleCeiling = useEditorStore((s) => s.toggleCeiling);
   const toggleLowPerf = useEditorStore((s) => s.toggleLowPerf);
@@ -83,18 +94,32 @@ export function StudioEditor({ projectId }: { projectId: string }) {
   const setSaveStatus = useEditorStore((s) => s.setSaveStatus);
 
   const [shareCopied, setShareCopied] = useState(false);
+  const customAssets = useAssetStore((s) => s.customAssets);
+  const registerLocalGlb = useAssetStore((s) => s.registerLocalGlb);
   const storageKey = `studio-scene-${projectId}`;
+
+  const handleImportGlb = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const file = files[0];
+    if (!/\.(glb|gltf)$/i.test(file.name)) return;
+    const asset = registerLocalGlb(file);
+    const createdId = addObject(asset.assetId, [3.0, 0, 2.25]);
+    select("object", createdId);
+    setTool("select");
+  };
 
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(storageKey);
       if (raw) {
         loadScene(JSON.parse(raw));
+        return;
       }
     } catch {
       // Ignore malformed draft
     }
-  }, [storageKey, loadScene]);
+    loadTemplate(projectId);
+  }, [storageKey, projectId, loadScene, loadTemplate]);
 
   useEffect(() => {
     setSaveStatus("saving");
@@ -159,6 +184,11 @@ export function StudioEditor({ projectId }: { projectId: string }) {
     } catch {
       setShareCopied(false);
     }
+  };
+
+  const cycleLighting = () => {
+    const idx = LIGHTING_ORDER.indexOf(lightingPreset);
+    setLightingPreset(LIGHTING_ORDER[(idx + 1) % LIGHTING_ORDER.length]);
   };
 
   const modes: { id: ViewMode; label: string }[] = [
@@ -266,7 +296,7 @@ export function StudioEditor({ projectId }: { projectId: string }) {
           <button
             type="button"
             onClick={() => {
-              resetDemo();
+              resetDemo(projectId);
               clearSelection();
             }}
             className="flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
@@ -338,7 +368,55 @@ export function StudioEditor({ projectId }: { projectId: string }) {
 
               {leftTab === "catalog" && (
                 <div className="space-y-2">
-                  <p className="text-[11px] font-medium tracking-wide text-zinc-500 uppercase">Click to Place</p>
+                  <label
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      handleImportGlb(e.dataTransfer.files);
+                    }}
+                    className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-sky-500/40 bg-sky-500/5 px-3 py-3 text-center transition hover:border-sky-400 hover:bg-sky-500/10"
+                  >
+                    <Upload className="h-4 w-4 text-sky-400" />
+                    <span className="text-[11px] font-medium text-sky-300">Import Real 3D (.glb / .gltf)</span>
+                    <span className="text-[10px] text-zinc-500">Click or drag file from Poly Haven / Sketchfab</span>
+                    <input
+                      type="file"
+                      accept=".glb,.gltf"
+                      className="hidden"
+                      onChange={(e) => {
+                        handleImportGlb(e.target.files);
+                        e.currentTarget.value = "";
+                      }}
+                    />
+                  </label>
+
+                  {customAssets.length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      <p className="text-[11px] font-medium tracking-wide text-emerald-400 uppercase">Imported Models</p>
+                      {customAssets.map((asset) => (
+                        <button
+                          key={asset.assetId}
+                          type="button"
+                          onClick={() => {
+                            const createdId = addObject(asset.assetId, [3.0, 0, 2.25]);
+                            select("object", createdId);
+                            setTool("select");
+                          }}
+                          className="flex w-full items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-left transition hover:border-emerald-400/60"
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-medium text-zinc-100">{asset.name}</div>
+                            <div className="tabular-nums text-[10px] text-zinc-500">
+                              {(asset.sizeBytes / 1024 / 1024).toFixed(2)} MB
+                            </div>
+                          </div>
+                          <Box className="h-4 w-4 shrink-0 text-emerald-400" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <p className="pt-1 text-[11px] font-medium tracking-wide text-zinc-500 uppercase">Click to Place</p>
                   {FURNITURE_CATALOG.map((item) => (
                     <button
                       key={item.assetId}
@@ -444,6 +522,27 @@ export function StudioEditor({ projectId }: { projectId: string }) {
               title="Toggle ceiling"
             >
               {showCeiling ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={cycleLighting}
+              className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                lightingPreset === "golden_hour"
+                  ? "bg-amber-500/20 text-amber-300"
+                  : lightingPreset === "evening"
+                    ? "bg-indigo-500/20 text-indigo-300"
+                    : "bg-zinc-800 text-sky-300"
+              }`}
+              title={`Lighting: ${lightingPreset} (click to cycle)`}
+            >
+              {lightingPreset === "daylight" ? (
+                <Sun className="h-3.5 w-3.5" />
+              ) : lightingPreset === "golden_hour" ? (
+                <Sunset className="h-3.5 w-3.5" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" />
+              )}
             </button>
 
             <button

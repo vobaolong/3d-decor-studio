@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { RenderLightingPreset } from "@/lib/api/schema";
 import type { UnitSystem } from "@/lib/geometry/floorplan";
 
 export type ViewMode = "2d" | "split" | "3d";
@@ -10,6 +11,7 @@ interface EditorState {
   mode: ViewMode;
   tool: EditorTool;
   unit: UnitSystem;
+  lightingPreset: RenderLightingPreset;
   snapEnabled: boolean;
   showCeiling: boolean;
   lowPerfMode: boolean;
@@ -24,6 +26,7 @@ interface EditorState {
   setMode: (mode: ViewMode) => void;
   setTool: (tool: EditorTool) => void;
   setUnit: (unit: UnitSystem) => void;
+  setLightingPreset: (preset: RenderLightingPreset) => void;
   toggleSnap: () => void;
   toggleCeiling: () => void;
   toggleLowPerf: () => void;
@@ -41,6 +44,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   mode: "split",
   tool: "select",
   unit: "m",
+  lightingPreset: "daylight",
   snapEnabled: true,
   showCeiling: false,
   lowPerfMode: false,
@@ -55,6 +59,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   setMode: (mode) => set({ mode }),
   setTool: (tool) => set({ tool }),
   setUnit: (unit) => set({ unit }),
+  setLightingPreset: (lightingPreset) => set({ lightingPreset }),
   toggleSnap: () => set((s) => ({ snapEnabled: !s.snapEnabled })),
   toggleCeiling: () => set((s) => ({ showCeiling: !s.showCeiling })),
   toggleLowPerf: () => set((s) => ({ lowPerfMode: !s.lowPerfMode })),

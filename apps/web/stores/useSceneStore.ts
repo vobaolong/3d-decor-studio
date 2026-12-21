@@ -1,14 +1,15 @@
 import { create } from 'zustand'
 import { temporal } from 'zundo'
 import type { SceneDocument, Wall } from '@studio/scene-schema'
-import { createStarterScene, wallLength } from '@/lib/geometry/floorplan'
+import { createStarterScene, createTemplateScene, wallLength } from '@/lib/geometry/floorplan'
 
 interface SceneState {
   scene: SceneDocument
   projectTitle: string
   setProjectTitle: (title: string) => void
   loadScene: (scene: SceneDocument) => void
-  resetDemo: () => void
+  loadTemplate: (templateId: string) => void
+  resetDemo: (templateId?: string) => void
   addWall: (
     startX: number,
     startY: number,
@@ -50,11 +51,14 @@ export const useSceneStore = create<SceneState>()(
       projectTitle: 'Nordic Living Room',
       setProjectTitle: (projectTitle) => set({ projectTitle }),
       loadScene: (scene) => set({ scene }),
-      resetDemo: () =>
-        set({
-          scene: createStarterScene(),
-          projectTitle: 'Nordic Living Room'
-        }),
+      loadTemplate: (templateId) => {
+        const tpl = createTemplateScene(templateId)
+        set({ scene: tpl.scene, projectTitle: tpl.title })
+      },
+      resetDemo: (templateId) => {
+        const tpl = createTemplateScene(templateId ?? 'demo')
+        set({ scene: tpl.scene, projectTitle: tpl.title })
+      },
 
       addWall: (startX, startY, endX, endY, existingStartId, existingEndId) => {
         if (Math.hypot(endX - startX, endY - startY) < 0.2) return null

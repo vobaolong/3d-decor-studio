@@ -1,6 +1,6 @@
 # Project Execution Progress
 
-**Current Phase:** Phase 4.2 Implemented (Render Job API + `RenderDialog` UI)
+**Current Phase:** Phase 7 Completed (Real `.glb` / `.gltf` Importer + HDRI IBL Lighting)
 **Active Database Choice:** `Turso (libSQL)`
 **Last Updated:** 2026-12-21
 
@@ -11,21 +11,25 @@
 | **Phase 0** | Monorepo Foundation & Shared Contracts | `complete` | Yes |
 | **Phase 1** | Rust Backend API, DB & R2 Storage | `complete` | Yes |
 | **Phase 2** | 2D Floor Planner & 2D→3D Engine | `complete` | Yes (verified in browser) |
-| **Phase 3** | Catalog, Furnish Gizmos, Materials & Share | `complete` | Pending final typecheck |
-| **Phase 4** | Performance Hardening, BOM & Cloud Render API | `complete` (local/stub) | Pending final verify |
+| **Phase 3** | Catalog, Furnish Gizmos, Materials & Share | `complete` | Yes |
+| **Phase 4** | Performance Hardening, BOM & Cloud Render API | `complete` | Yes |
+| **Phase 5** | Live Lighting, Cloud DB Persistence & Polish | `complete` | Yes |
+| **Phase 6** | Multi-Room Starter Templates | `complete` | Yes |
+| **Phase 7** | Procedural PBR Textures, `.glb` Loader & HDRI IBL | `complete` | Pending final typecheck |
 
 ## Task Log
 
 - `[x]` P0.1–P0.4 — Monorepo, Next.js/Tailwind v4/shadcn, `SceneDocument` v1 schema, CI workflow.
 - `[x]` P1.1–P1.6 — SQL migrations, repo traits, Turso/libSQL bootstrap, Auth/RBAC, `AppError` envelope, Share API, R2 presign/stub, `utoipa` OpenAPI, TypeScript client, integration tests.
-- `[x]` P2.1–P2.6 — Studio shell, `useSceneStore` + `zundo`, `FloorPlanner2D`, `Viewport3D` (`THREE.Path` holes, procedural furniture), local auto-save, verified live.
-- `[x]` P3.1–P3.5 — 3D `TransformControls` gizmo on selected furniture, `Cmd+K` Command Palette, `/projects` template dashboard, `/share/[slug]` public read-only 3D viewer.
-- `[x]` P4.1 — `Low Performance Mode` toggle (disables dynamic shadows & lowers DPR).
-- `[x]` P4.2 — Cloud Render Job API (`POST /api/v1/projects/{id}/renders` with `Idempotency-Key`, `GET /api/v1/renders/{job_id}`, OpenAPI + test) and frontend `RenderDialog` (resolution/lighting selector, animated progress, live WebGL PNG snapshot download). Live Upstash Redis + GPU worker requires cloud credentials.
-- `[x]` P4.3 — BOM calculation engine in both Rust (`services/api/src/bom.rs`) and frontend `BomDialog` with 1-click **CSV Export**.
+- `[x]` P2.1–P2.6 — Studio shell, `useSceneStore` + `zundo`, `FloorPlanner2D`, `Viewport3D` (`THREE.Path` holes), local auto-save.
+- `[x]` P3.1–P3.5 — 3D `TransformControls` gizmo, `Cmd+K` Command Palette, `/projects` template dashboard, `/share/[slug]` public viewer.
+- `[x]` P4.1–P4.3 — `Low Performance Mode`, Render Job API (`Idempotency-Key`) + `RenderDialog`, BOM engine (Rust + `BomDialog` CSV export).
+- `[x]` P5.1–P5.3 — Zero-warning Cargo build, live `daylight` / `golden_hour` / `evening` lighting rigs (`preserveDrawingBuffer: true`), `LibSqlRepositories` persisted to `local_dev.db` / Turso DB.
+- `[x]` P6.1 — Distinct starter layouts for `/editor/demo` (27.0 m²), `/editor/studio-loft` (37.5 m²), `/editor/blank-room` (20.0 m²).
+- `[x]` P7.1 — Procedural PBR textures (`textures.ts`), upgraded `RoundedBox` furniture + baseboards + window mullions + ajar door + ACES tone mapping.
+- `[x]` P7.2 — Real `.glb`/`.gltf` loader (`GltfModel.tsx` with auto-scale/grounding + `ErrorBoundary` + `Suspense`), `useAssetStore`, drag-and-drop local `.glb` importer in Catalog sidebar, and `<Environment>` HDRI IBL reflections.
 
 ## Decisions & Notes
 
-- Database locked to **Turso (`libSQL`)**; repository traits remain portable for Neon PostgreSQL.
+- Database locked to **Turso (`libSQL`)**; `StudioRepositories` trait keeps Neon PostgreSQL swappable.
 - `services/api` listens on port `8080`; `apps/web` listens on port `3000`.
-- All Phase 0–4 local/stub features run cleanly with zero external cloud credentials needed during local dev.

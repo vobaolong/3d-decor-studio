@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Command, FileSpreadsheet, Gauge, Magnet, Search, Sparkles, X } from "lucide-react";
+import { Command, FileSpreadsheet, Gauge, Magnet, Search, Sparkles, Sun, X } from "lucide-react";
 import { FURNITURE_CATALOG } from "@/lib/geometry/floorplan";
 import { useEditorStore } from "@/stores/useEditorStore";
 import { useSceneStore } from "@/stores/useSceneStore";
@@ -20,6 +20,7 @@ export function CommandPalette() {
   const setMode = useEditorStore((s) => s.setMode);
   const setTool = useEditorStore((s) => s.setTool);
   const setUnit = useEditorStore((s) => s.setUnit);
+  const setLightingPreset = useEditorStore((s) => s.setLightingPreset);
   const toggleSnap = useEditorStore((s) => s.toggleSnap);
   const toggleCeiling = useEditorStore((s) => s.toggleCeiling);
   const toggleLowPerf = useEditorStore((s) => s.toggleLowPerf);
@@ -35,6 +36,9 @@ export function CommandPalette() {
       { id: "mode-2d", label: "Switch to 2D Plan", group: "View", run: () => setMode("2d") },
       { id: "mode-split", label: "Switch to Split 2D/3D View", group: "View", run: () => setMode("split") },
       { id: "mode-3d", label: "Switch to 3D Viewport", group: "View", run: () => setMode("3d") },
+      { id: "light-day", label: "Lighting: Daylight", group: "Lighting", run: () => setLightingPreset("daylight") },
+      { id: "light-golden", label: "Lighting: Golden Hour", group: "Lighting", run: () => setLightingPreset("golden_hour") },
+      { id: "light-evening", label: "Lighting: Evening", group: "Lighting", run: () => setLightingPreset("evening") },
       { id: "tool-select", label: "Select Tool", group: "Tools", shortcut: "V", run: () => setTool("select") },
       { id: "tool-wall", label: "Draw Wall Tool", group: "Tools", shortcut: "W", run: () => setTool("wall") },
       { id: "tool-door", label: "Place Door Tool", group: "Tools", run: () => setTool("door") },
@@ -62,7 +66,7 @@ export function CommandPalette() {
     }));
 
     return [...core, ...catalogActions];
-  }, [addObject, select, setBomOpen, setMode, setRenderOpen, setTool, setUnit, toggleCeiling, toggleLowPerf, toggleSnap]);
+  }, [addObject, select, setBomOpen, setLightingPreset, setMode, setRenderOpen, setTool, setUnit, toggleCeiling, toggleLowPerf, toggleSnap]);
 
   if (!open) return null;
 
@@ -114,7 +118,9 @@ export function CommandPalette() {
                 className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-zinc-200 transition hover:bg-zinc-900"
               >
                 <span className="flex items-center gap-2">
-                  {item.id === "open-render" ? (
+                  {item.group === "Lighting" ? (
+                    <Sun className="h-3.5 w-3.5 text-amber-400" />
+                  ) : item.id === "open-render" ? (
                     <Sparkles className="h-3.5 w-3.5 text-sky-400" />
                   ) : item.group === "Export" ? (
                     <FileSpreadsheet className="h-3.5 w-3.5 text-sky-400" />

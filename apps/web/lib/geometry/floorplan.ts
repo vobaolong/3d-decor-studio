@@ -248,7 +248,6 @@ export function snapPoint(
     return { x: Number(rawX.toFixed(3)), y: Number(rawY.toFixed(3)) }
   }
 
-  // 1. Snap to existing wall nodes within 0.25m
   let nearestId: string | undefined
   let nearestDist = 0.25
   for (const [id, node] of Object.entries(nodes)) {
@@ -266,7 +265,6 @@ export function snapPoint(
     }
   }
 
-  // 2. Grid snap (0.1m) + optional 90°/45° angle lock relative to anchor
   let x = Math.round(rawX * 10) / 10
   let y = Math.round(rawY * 10) / 10
 
@@ -276,7 +274,7 @@ export function snapPoint(
     const dist = Math.hypot(dx, dy)
     if (dist > 0.15) {
       const angle = Math.atan2(dy, dx)
-      const step = Math.PI / 4 // 45° snap increments
+      const step = Math.PI / 4
       const snappedAngle = Math.round(angle / step) * step
       if (Math.abs(angle - snappedAngle) < 0.18) {
         x = Math.round((anchor.x + Math.cos(snappedAngle) * dist) * 10) / 10
@@ -437,5 +435,267 @@ export function createStarterScene(): SceneDocument {
         ]
       }
     ]
+  }
+}
+
+export function createTemplateScene(templateId: string): {
+  title: string
+  scene: SceneDocument
+} {
+  if (templateId === 'studio-loft') {
+    return {
+      title: 'Minimalist Studio Loft',
+      scene: {
+        schemaVersion: 1,
+        unit: 'm',
+        environment: {
+          hdrPreset: 'daylight-neutral',
+          exposure: 1.0,
+          sunAzimuth: 60
+        },
+        floors: [
+          {
+            id: 'floor-1',
+            elevation: 0,
+            ceilingHeight: 3.2,
+            nodes: {
+              n1: { x: 0, y: 0 },
+              n2: { x: 7.5, y: 0 },
+              n3: { x: 7.5, y: 5.0 },
+              n4: { x: 0, y: 5.0 }
+            },
+            walls: [
+              {
+                id: 'w1',
+                start: 'n1',
+                end: 'n2',
+                thickness: 0.18,
+                height: 3.2,
+                materialLeft: 'mat-paint-slate',
+                materialRight: 'mat-paint-white',
+                openings: [
+                  {
+                    id: 'op-loft-win-1',
+                    type: 'window',
+                    offset: 1.0,
+                    width: 2.2,
+                    height: 1.8,
+                    sillHeight: 0.7
+                  },
+                  {
+                    id: 'op-loft-win-2',
+                    type: 'window',
+                    offset: 4.3,
+                    width: 2.2,
+                    height: 1.8,
+                    sillHeight: 0.7
+                  }
+                ]
+              },
+              {
+                id: 'w2',
+                start: 'n2',
+                end: 'n3',
+                thickness: 0.18,
+                height: 3.2,
+                materialLeft: 'mat-paint-white',
+                materialRight: 'mat-paint-white',
+                openings: []
+              },
+              {
+                id: 'w3',
+                start: 'n3',
+                end: 'n4',
+                thickness: 0.18,
+                height: 3.2,
+                materialLeft: 'mat-paint-white',
+                materialRight: 'mat-paint-white',
+                openings: [
+                  {
+                    id: 'op-loft-door-1',
+                    type: 'door',
+                    offset: 5.6,
+                    width: 1.0,
+                    height: 2.2,
+                    sillHeight: 0
+                  }
+                ]
+              },
+              {
+                id: 'w4',
+                start: 'n4',
+                end: 'n1',
+                thickness: 0.18,
+                height: 3.2,
+                materialLeft: 'mat-paint-sage',
+                materialRight: 'mat-paint-white',
+                openings: []
+              }
+            ],
+            rooms: [
+              {
+                id: 'r1',
+                name: 'Studio Loft',
+                type: 'living',
+                nodeIds: ['n1', 'n2', 'n3', 'n4'],
+                floorMaterialId: 'mat-terrazzo'
+              }
+            ],
+            objects: [
+              {
+                id: 'loft-rug-1',
+                assetId: 'rug-01',
+                position: [2.5, 0, 2.5],
+                rotationY: 0,
+                scale: [1.15, 1, 1.1],
+                materialOverrides: { primary: '#9ca3af' }
+              },
+              {
+                id: 'loft-sofa-1',
+                assetId: 'sofa-l-01',
+                position: [2.5, 0, 1.45],
+                rotationY: 0,
+                scale: [1, 1, 1],
+                materialOverrides: { primary: '#475569' }
+              },
+              {
+                id: 'loft-table-1',
+                assetId: 'coffee-table-01',
+                position: [2.5, 0, 2.6],
+                rotationY: 0,
+                scale: [1, 1, 1],
+                materialOverrides: { primary: '#6f4e37' }
+              },
+              {
+                id: 'loft-tv-1',
+                assetId: 'tv-console-01',
+                position: [2.5, 0, 4.5],
+                rotationY: Math.PI,
+                scale: [1, 1, 1],
+                materialOverrides: {}
+              },
+              {
+                id: 'loft-chair-1',
+                assetId: 'armchair-01',
+                position: [5.4, 0, 1.8],
+                rotationY: -0.65,
+                scale: [1, 1, 1],
+                materialOverrides: { primary: '#b45309' }
+              },
+              {
+                id: 'loft-lamp-1',
+                assetId: 'floor-lamp-01',
+                position: [6.4, 0, 1.1],
+                rotationY: 0,
+                scale: [1, 1, 1],
+                materialOverrides: {}
+              },
+              {
+                id: 'loft-plant-1',
+                assetId: 'plant-01',
+                position: [0.7, 0, 4.2],
+                rotationY: 0,
+                scale: [1.1, 1.1, 1.1],
+                materialOverrides: {}
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+
+  if (templateId === 'blank-room') {
+    return {
+      title: 'New Custom Space',
+      scene: {
+        schemaVersion: 1,
+        unit: 'm',
+        environment: {
+          hdrPreset: 'daylight-neutral',
+          exposure: 1.0,
+          sunAzimuth: 45
+        },
+        floors: [
+          {
+            id: 'floor-1',
+            elevation: 0,
+            ceilingHeight: 2.8,
+            nodes: {
+              n1: { x: 0, y: 0 },
+              n2: { x: 5.0, y: 0 },
+              n3: { x: 5.0, y: 4.0 },
+              n4: { x: 0, y: 4.0 }
+            },
+            walls: [
+              {
+                id: 'w1',
+                start: 'n1',
+                end: 'n2',
+                thickness: 0.15,
+                height: 2.8,
+                materialLeft: 'mat-paint-white',
+                materialRight: 'mat-paint-white',
+                openings: []
+              },
+              {
+                id: 'w2',
+                start: 'n2',
+                end: 'n3',
+                thickness: 0.15,
+                height: 2.8,
+                materialLeft: 'mat-paint-white',
+                materialRight: 'mat-paint-white',
+                openings: []
+              },
+              {
+                id: 'w3',
+                start: 'n3',
+                end: 'n4',
+                thickness: 0.15,
+                height: 2.8,
+                materialLeft: 'mat-paint-white',
+                materialRight: 'mat-paint-white',
+                openings: [
+                  {
+                    id: 'op-blank-door-1',
+                    type: 'door',
+                    offset: 0.6,
+                    width: 0.95,
+                    height: 2.1,
+                    sillHeight: 0
+                  }
+                ]
+              },
+              {
+                id: 'w4',
+                start: 'n4',
+                end: 'n1',
+                thickness: 0.15,
+                height: 2.8,
+                materialLeft: 'mat-paint-white',
+                materialRight: 'mat-paint-white',
+                openings: []
+              }
+            ],
+            rooms: [
+              {
+                id: 'r1',
+                name: 'Custom Room',
+                type: 'living',
+                nodeIds: ['n1', 'n2', 'n3', 'n4'],
+                floorMaterialId: 'mat-oak-floor'
+              }
+            ],
+            objects: []
+          }
+        ]
+      }
+    }
+  }
+
+  return {
+    title: 'Nordic Living Room',
+    scene: createStarterScene()
   }
 }
