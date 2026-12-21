@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use utoipa::ToSchema;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct SceneDocument {
     #[serde(rename = "schemaVersion")]
     pub schema_version: u8,
@@ -10,7 +11,7 @@ pub struct SceneDocument {
     pub environment: Environment,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct Floor {
     pub id: String,
     pub elevation: f32,
@@ -22,13 +23,13 @@ pub struct Floor {
     pub objects: Vec<SceneObject>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct SceneNode {
     pub x: f32,
     pub y: f32,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct Wall {
     pub id: String,
     pub start: String,
@@ -42,7 +43,7 @@ pub struct Wall {
     pub openings: Vec<Opening>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct Opening {
     pub id: String,
     #[serde(rename = "type")]
@@ -56,14 +57,14 @@ pub struct Opening {
     pub sill_height: f32,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum OpeningType {
     Door,
     Window,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct Room {
     pub id: String,
     pub name: String,
@@ -75,7 +76,7 @@ pub struct Room {
     pub floor_material_id: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct SceneObject {
     pub id: String,
     #[serde(rename = "assetId")]
@@ -88,7 +89,7 @@ pub struct SceneObject {
     pub material_overrides: BTreeMap<String, String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct Environment {
     #[serde(rename = "hdrPreset")]
     pub hdr_preset: String,

@@ -5,6 +5,8 @@ edition = "2024"
 
 [dependencies]
 aws-config = "1.15.0"
+async-trait = "0.1.89"
+thiserror = "2.0.17"
 aws-sdk-s3 = "1.166.0"
 axum = "0.8.9"
 libsql = "0.10.0"
@@ -18,3 +20,4 @@ tracing-subscriber = { version = "0.3.24", features = ["env-filter", "json"] }
 utoipa = { version = "6.0.0", features = ["axum_extras", "uuid"] }
 uuid = { version = "1.29.3", features = ["v7", "serde"] }
 validator = { version = "0.21.0", features = ["derive"] }
+jsonwebtoken = "9.3.0"
