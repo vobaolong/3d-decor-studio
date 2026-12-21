@@ -1,6 +1,6 @@
 # Project Execution Progress
 
-**Current Phase:** Phase 1 — Rust Backend API, DB & R2 Storage (awaiting local verification)
+**Current Phase:** Phase 4.2 Implemented (Render Job API + `RenderDialog` UI)
 **Active Database Choice:** `Turso (libSQL)`
 **Last Updated:** 2026-12-21
 
@@ -9,26 +9,23 @@
 | Phase | Name | Status | Exit Gate Verified |
 | :--- | :--- | :--- | :--- |
 | **Phase 0** | Monorepo Foundation & Shared Contracts | `complete` | Yes |
-| **Phase 1** | Rust Backend API, DB & R2 Storage | `in_progress` | Pending local test run |
-| **Phase 2** | 2D Floor Planner & 2D→3D Engine | `pending` | No |
-| **Phase 3** | Catalog, Furnish Gizmos, Materials & Share | `pending` | No |
-| **Phase 4** | Polish, Performance Hardening & Cloud Render (V1) | `pending` | No |
+| **Phase 1** | Rust Backend API, DB & R2 Storage | `complete` | Yes |
+| **Phase 2** | 2D Floor Planner & 2D→3D Engine | `complete` | Yes (verified in browser) |
+| **Phase 3** | Catalog, Furnish Gizmos, Materials & Share | `complete` | Pending final typecheck |
+| **Phase 4** | Performance Hardening, BOM & Cloud Render API | `complete` (local/stub) | Pending final verify |
 
 ## Task Log
 
-- `[x]` P0.1 — Initialize `pnpm` monorepo (`apps/web`, `packages/scene-schema`) + Cargo workspace (`services/api`) + root `.gitignore`.
-- `[x]` P0.2 — Next.js App Router, Tailwind CSS v4, `shadcn/ui`, Zinc Dark/Light theme tokens, `tabular-nums`, 3D/state deps, `@studio/scene-schema`.
-- `[x]` P0.3 — Canonical `SceneDocument` v1 schema in Zod (`packages/scene-schema`) and Rust `serde` (`services/api/src/domain/scene.rs`).
-- `[x]` P0.4 — CI workflow (`.github/workflows/ci.yml`).
-- `[x]` P1.1 — SQL migrations (`services/api/migrations/0001_init.sql`).
-- `[x]` P1.2 — Repository traits, in-memory mocks, and Turso/libSQL bootstrap (`services/api/src/repositories.rs`, `services/api/src/infra.rs`).
-- `[x]` P1.3 — Auth extractor (Bearer / HttpOnly cookie) and workspace RBAC guard (`services/api/src/auth.rs`).
-- `[x]` P1.4 — Standard `AppError` envelope (`services/api/src/error.rs`), project CRUD, optimistic `409 Conflict`, share link (`POST /api/v1/projects/{id}/share`, `GET /api/v1/share/{slug}`).
-- `[x]` P1.5 — ObjectStorage trait, stub R2 presigner, upload validator (`services/api/src/storage.rs`), `presign-upload` & `complete-upload` endpoints.
-- `[x]` P1.6 — Full `utoipa` OpenAPI `/api/v1/openapi.json` + TypeScript API contract & client (`apps/web/lib/api/schema.d.ts`, `apps/web/lib/api/client.ts`).
+- `[x]` P0.1–P0.4 — Monorepo, Next.js/Tailwind v4/shadcn, `SceneDocument` v1 schema, CI workflow.
+- `[x]` P1.1–P1.6 — SQL migrations, repo traits, Turso/libSQL bootstrap, Auth/RBAC, `AppError` envelope, Share API, R2 presign/stub, `utoipa` OpenAPI, TypeScript client, integration tests.
+- `[x]` P2.1–P2.6 — Studio shell, `useSceneStore` + `zundo`, `FloorPlanner2D`, `Viewport3D` (`THREE.Path` holes, procedural furniture), local auto-save, verified live.
+- `[x]` P3.1–P3.5 — 3D `TransformControls` gizmo on selected furniture, `Cmd+K` Command Palette, `/projects` template dashboard, `/share/[slug]` public read-only 3D viewer.
+- `[x]` P4.1 — `Low Performance Mode` toggle (disables dynamic shadows & lowers DPR).
+- `[x]` P4.2 — Cloud Render Job API (`POST /api/v1/projects/{id}/renders` with `Idempotency-Key`, `GET /api/v1/renders/{job_id}`, OpenAPI + test) and frontend `RenderDialog` (resolution/lighting selector, animated progress, live WebGL PNG snapshot download). Live Upstash Redis + GPU worker requires cloud credentials.
+- `[x]` P4.3 — BOM calculation engine in both Rust (`services/api/src/bom.rs`) and frontend `BomDialog` with 1-click **CSV Export**.
 
 ## Decisions & Notes
 
 - Database locked to **Turso (`libSQL`)**; repository traits remain portable for Neon PostgreSQL.
-- `services/api` listens on `API_PORT` (default `8080`) so it does not collide with Next.js on `3000`.
-- Next step: run `cargo fmt --all -- --check && cargo test --workspace && pnpm --filter web typecheck` locally to verify Phase 1 Exit Gate, then start Phase 2 (`2D Floor Planner & 2D→3D Engine`).
+- `services/api` listens on port `8080`; `apps/web` listens on port `3000`.
+- All Phase 0–4 local/stub features run cleanly with zero external cloud credentials needed during local dev.

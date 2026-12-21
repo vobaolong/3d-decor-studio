@@ -36,6 +36,30 @@ export interface AssetDto {
   object_key: string | null;
 }
 
+export type RenderJobType = "image_hd" | "image_4k" | "panorama_360";
+export type RenderLightingPreset = "daylight" | "golden_hour" | "evening";
+
+export interface CreateRenderRequest {
+  job_type: RenderJobType;
+  lighting_preset?: RenderLightingPreset;
+}
+
+export interface RenderJobDto {
+  id: string;
+  project_id: string;
+  workspace_id: string;
+  requested_by: string;
+  idempotency_key: string | null;
+  job_type: RenderJobType | string;
+  lighting_preset: RenderLightingPreset | string;
+  status: "queued" | "rendering" | "completed" | "failed" | string;
+  progress: number;
+  cost_credits: number;
+  output_url: string | null;
+  created_at: number;
+  finished_at: number | null;
+}
+
 export interface CreateProjectRequest {
   title: string;
   workspace_id: string;

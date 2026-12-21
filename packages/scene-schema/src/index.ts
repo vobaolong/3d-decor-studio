@@ -73,5 +73,7 @@ export type SceneDocument = z.infer<typeof SceneDocumentSchema>
 export type Floor = z.infer<typeof FloorSchema>
 export type Wall = z.infer<typeof WallSchema>
 export type Opening = z.infer<typeof OpeningSchema>
+export type Room = z.infer<typeof RoomSchema>
+export type SceneObject = z.infer<typeof SceneObjectSchema>
 
 export { fixtureSceneDocument } from './fixture'

@@ -28,6 +28,23 @@ pub struct Asset {
     pub object_key: Option<String>,
 }
 
+#[derive(Debug, Clone, serde::Serialize, ToSchema)]
+pub struct RenderJob {
+    pub id: String,
+    pub project_id: String,
+    pub workspace_id: String,
+    pub requested_by: String,
+    pub idempotency_key: Option<String>,
+    pub job_type: String,
+    pub lighting_preset: String,
+    pub status: String,
+    pub progress: u8,
+    pub cost_credits: u32,
+    pub output_url: Option<String>,
+    pub created_at: i64,
+    pub finished_at: Option<i64>,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum RepositoryError {
     #[error("not found")]
@@ -67,10 +84,18 @@ pub trait AssetRepository: Send + Sync {
     ) -> Asset;
 }
 
+#[async_trait]
+pub trait RenderJobRepository: Send + Sync {
+    async fn create_or_get_by_idempotency(&self, job: RenderJob) -> (RenderJob, bool);
+    async fn get_render_job(&self, id: &str) -> Result<RenderJob, RepositoryError>;
+}
+
 #[derive(Default)]
 pub struct MemoryRepositories {
     pub projects: RwLock<HashMap<String, Project>>,
     pub assets: RwLock<Vec<Asset>>,
+    pub render_jobs: RwLock<HashMap<String, RenderJob>>,
+    pub render_idempotency: RwLock<HashMap<String, String>>,
 }
 
 #[async_trait]
@@ -194,6 +219,36 @@ impl AssetRepository for MemoryRepositories {
         };
         self.assets.write().await.push(asset.clone());
         asset
+    }
+}
+
+#[async_trait]
+impl RenderJobRepository for MemoryRepositories {
+    async fn create_or_get_by_idempotency(&self, job: RenderJob) -> (RenderJob, bool) {
+        let mut idempotency = self.render_idempotency.write().await;
+        let mut jobs = self.render_jobs.write().await;
+
+        if let Some(key) = &job.idempotency_key {
+            let scoped_key = format!("{}:{}", job.workspace_id, key);
+            if let Some(existing_id) = idempotency.get(&scoped_key) {
+                if let Some(existing) = jobs.get(existing_id) {
+                    return (existing.clone(), false);
+                }
+            }
+            idempotency.insert(scoped_key, job.id.clone());
+        }
+
+        jobs.insert(job.id.clone(), job.clone());
+        (job, true)
+    }
+
+    async fn get_render_job(&self, id: &str) -> Result<RenderJob, RepositoryError> {
+        self.render_jobs
+            .read()
+            .await
+            .get(id)
+            .cloned()
+            .ok_or(RepositoryError::NotFound)
     }
 }
 

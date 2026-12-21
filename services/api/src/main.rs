@@ -1,26 +1,30 @@
 pub mod auth;
+pub mod bom;
 pub mod domain;
 pub mod error;
 pub mod infra;
 pub mod repositories;
 pub mod storage;
 
-use auth::{extract_auth, require_editor_role, require_workspace_access};
+use auth::{extract_auth, now_unix_ms, require_editor_role, require_workspace_access};
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
     routing::{get, patch, post},
 };
+use bom::{BomItemRow, BomReport, compute_bom};
 use error::{AppError, ErrorBody, ErrorEnvelope};
 use repositories::{
-    Asset, AssetRepository, Project, ProjectRepository, RepositoryError, SharedRepositories,
+    Asset, AssetRepository, Project, ProjectRepository, RenderJob, RenderJobRepository,
+    RepositoryError, SharedRepositories,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use storage::{SharedStorage, StubObjectStorage, build_object_key, validate_upload_request};
 use tower_http::{compression::CompressionLayer, cors::CorsLayer, trace::TraceLayer};
 use utoipa::{OpenApi, ToSchema};
+use uuid::Uuid;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -56,6 +60,12 @@ pub struct ShareProjectResponse {
     pub is_public: bool,
     pub share_slug: Option<String>,
     pub share_url: Option<String>,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct CreateRenderRequest {
+    pub job_type: String,
+    pub lighting_preset: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -99,6 +109,9 @@ pub struct CompleteUploadRequest {
         create_project,
         get_project,
         update_scene,
+        get_project_bom,
+        create_render_job,
+        get_render_job,
         share_project,
         get_shared_project,
         list_assets,
@@ -111,8 +124,12 @@ pub struct CompleteUploadRequest {
         ErrorEnvelope,
         Project,
         Asset,
+        RenderJob,
+        BomItemRow,
+        BomReport,
         CreateProjectRequest,
         SceneUpdateRequest,
+        CreateRenderRequest,
         ShareProjectRequest,
         ShareProjectResponse,
         PresignUploadRequest,
@@ -137,6 +154,9 @@ pub fn app(state: AppState) -> Router {
         .route("/api/v1/projects", get(list_projects).post(create_project))
         .route("/api/v1/projects/{id}", get(get_project))
         .route("/api/v1/projects/{id}/scene", patch(update_scene))
+        .route("/api/v1/projects/{id}/bom", get(get_project_bom))
+        .route("/api/v1/projects/{id}/renders", post(create_render_job))
+        .route("/api/v1/renders/{job_id}", get(get_render_job))
         .route("/api/v1/projects/{id}/share", post(share_project))
         .route("/api/v1/share/{slug}", get(get_shared_project))
         .route("/api/v1/assets", get(list_assets))
@@ -281,6 +301,157 @@ async fn update_scene(
         .await
         .map_err(map_repository_error)?;
     Ok(Json(updated))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/projects/{id}/bom",
+    params(("id" = String, Path, description = "Project ID")),
+    responses(
+        (status = 200, description = "Bill of Materials report", body = BomReport),
+        (status = 401, description = "Unauthorized", body = ErrorEnvelope),
+        (status = 403, description = "Forbidden", body = ErrorEnvelope),
+        (status = 404, description = "Not found", body = ErrorEnvelope)
+    )
+)]
+async fn get_project_bom(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<Json<BomReport>, AppError> {
+    let auth = extract_auth(&headers)?;
+    let project = state
+        .repositories
+        .get(&id)
+        .await
+        .map_err(map_repository_error)?;
+    require_workspace_access(&auth, &project.workspace_id)?;
+
+    let Some(scene) = project.scene else {
+        return Ok(Json(BomReport {
+            project_id: project.id,
+            floor_area_m2: 0.0,
+            total_wall_length_m: 0.0,
+            net_wall_area_m2: 0.0,
+            opening_count: 0,
+            furniture_items: vec![],
+        }));
+    };
+
+    Ok(Json(compute_bom(&project.id, &scene)))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/projects/{id}/renders",
+    params(("id" = String, Path, description = "Project ID")),
+    request_body = CreateRenderRequest,
+    responses(
+        (status = 201, description = "Render job queued", body = RenderJob),
+        (status = 200, description = "Existing render job returned via Idempotency-Key", body = RenderJob),
+        (status = 400, description = "Validation error", body = ErrorEnvelope),
+        (status = 401, description = "Unauthorized", body = ErrorEnvelope),
+        (status = 403, description = "Forbidden", body = ErrorEnvelope),
+        (status = 404, description = "Not found", body = ErrorEnvelope)
+    )
+)]
+async fn create_render_job(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(payload): Json<CreateRenderRequest>,
+) -> Result<(StatusCode, Json<RenderJob>), AppError> {
+    let auth = extract_auth(&headers)?;
+    require_editor_role(&auth)?;
+    let project = state
+        .repositories
+        .get(&id)
+        .await
+        .map_err(map_repository_error)?;
+    require_workspace_access(&auth, &project.workspace_id)?;
+
+    let cost_credits = match payload.job_type.as_str() {
+        "image_hd" => 1,
+        "image_4k" => 3,
+        "panorama_360" => 4,
+        _ => {
+            return Err(AppError::bad_request(
+                "job_type must be one of: image_hd, image_4k, panorama_360.",
+            ));
+        }
+    };
+
+    let lighting_preset = payload
+        .lighting_preset
+        .unwrap_or_else(|| "daylight".to_string());
+    if !matches!(
+        lighting_preset.as_str(),
+        "daylight" | "golden_hour" | "evening"
+    ) {
+        return Err(AppError::bad_request(
+            "lighting_preset must be one of: daylight, golden_hour, evening.",
+        ));
+    }
+
+    let idempotency_key = headers
+        .get("idempotency-key")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string);
+
+    let candidate = RenderJob {
+        id: Uuid::now_v7().to_string(),
+        project_id: project.id,
+        workspace_id: project.workspace_id,
+        requested_by: auth.user_id,
+        idempotency_key,
+        job_type: payload.job_type,
+        lighting_preset,
+        status: "queued".to_string(),
+        progress: 0,
+        cost_credits,
+        output_url: None,
+        created_at: now_unix_ms(),
+        finished_at: None,
+    };
+
+    let (job, created_new) = state
+        .repositories
+        .create_or_get_by_idempotency(candidate)
+        .await;
+    let status = if created_new {
+        StatusCode::CREATED
+    } else {
+        StatusCode::OK
+    };
+    Ok((status, Json(job)))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/renders/{job_id}",
+    params(("job_id" = String, Path, description = "Render job ID")),
+    responses(
+        (status = 200, description = "Render job details", body = RenderJob),
+        (status = 401, description = "Unauthorized", body = ErrorEnvelope),
+        (status = 403, description = "Forbidden", body = ErrorEnvelope),
+        (status = 404, description = "Not found", body = ErrorEnvelope)
+    )
+)]
+async fn get_render_job(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(job_id): Path<String>,
+) -> Result<Json<RenderJob>, AppError> {
+    let auth = extract_auth(&headers)?;
+    let job = state
+        .repositories
+        .get_render_job(&job_id)
+        .await
+        .map_err(map_repository_error)?;
+    require_workspace_access(&auth, &job.workspace_id)?;
+    Ok(Json(job))
 }
 
 #[utoipa::path(
@@ -580,11 +751,9 @@ mod tests {
             .uri(format!("/api/v1/projects/{}/scene", project.id))
             .header("authorization", auth_header("u1:ws-1:editor"))
             .header("content-type", "application/json")
-            .body(
-                Body::from(
-                    r#"{"expected_version":2,"scene":{"schemaVersion":1,"unit":"m","floors":[],"environment":{"hdrPreset":"daylight","exposure":1,"sunAzimuth":0}}}"#
-                )
-            )
+            .body(Body::from(
+                r#"{"expected_version":2,"scene":{"schemaVersion":1,"unit":"m","floors":[],"environment":{"hdrPreset":"daylight","exposure":1,"sunAzimuth":0}}}"#,
+            ))
             .expect("request");
         let response = app(state).oneshot(request).await.expect("response");
         assert_eq!(response.status(), StatusCode::CONFLICT);
@@ -594,6 +763,66 @@ mod tests {
         let json: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
         assert_eq!(json["error"]["code"], "VERSION_CONFLICT");
         assert_eq!(json["error"]["details"]["currentVersion"], 1);
+    }
+
+    #[tokio::test]
+    async fn render_jobs_honor_idempotency_key_and_validate_job_type() {
+        let state = test_state();
+        let project = state
+            .repositories
+            .create("Render Room".into(), "ws-1".into())
+            .await;
+
+        let bad_req = Request::builder()
+            .method("POST")
+            .uri(format!("/api/v1/projects/{}/renders", project.id))
+            .header("authorization", auth_header("u1:ws-1:editor"))
+            .header("content-type", "application/json")
+            .body(Body::from(r#"{"job_type":"image_8k"}"#))
+            .expect("request");
+        let res = app(state.clone()).oneshot(bad_req).await.expect("res");
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+        let first_req = Request::builder()
+            .method("POST")
+            .uri(format!("/api/v1/projects/{}/renders", project.id))
+            .header("authorization", auth_header("u1:ws-1:editor"))
+            .header("idempotency-key", "render-abc-123")
+            .header("content-type", "application/json")
+            .body(Body::from(
+                r#"{"job_type":"image_4k","lighting_preset":"golden_hour"}"#,
+            ))
+            .expect("request");
+        let res = app(state.clone()).oneshot(first_req).await.expect("res");
+        assert_eq!(res.status(), StatusCode::CREATED);
+        let bytes = to_bytes(res.into_body(), usize::MAX).await.expect("body");
+        let first_job: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+        assert_eq!(first_job["cost_credits"], 3);
+        let job_id = first_job["id"].as_str().expect("id");
+
+        let dup_req = Request::builder()
+            .method("POST")
+            .uri(format!("/api/v1/projects/{}/renders", project.id))
+            .header("authorization", auth_header("u1:ws-1:editor"))
+            .header("idempotency-key", "render-abc-123")
+            .header("content-type", "application/json")
+            .body(Body::from(
+                r#"{"job_type":"image_4k","lighting_preset":"golden_hour"}"#,
+            ))
+            .expect("request");
+        let res = app(state.clone()).oneshot(dup_req).await.expect("res");
+        assert_eq!(res.status(), StatusCode::OK);
+        let bytes = to_bytes(res.into_body(), usize::MAX).await.expect("body");
+        let dup_job: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+        assert_eq!(dup_job["id"].as_str().expect("id"), job_id);
+
+        let get_req = Request::builder()
+            .uri(format!("/api/v1/renders/{job_id}"))
+            .header("authorization", auth_header("u1:ws-1:viewer"))
+            .body(Body::empty())
+            .expect("request");
+        let res = app(state).oneshot(get_req).await.expect("res");
+        assert_eq!(res.status(), StatusCode::OK);
     }
 
     #[tokio::test]
@@ -632,11 +861,9 @@ mod tests {
             .uri("/api/v1/assets/presign-upload")
             .header("authorization", auth_header("u1:ws-1:editor"))
             .header("content-type", "application/json")
-            .body(
-                Body::from(
-                    r#"{"filename":"sofa.exe","content_type":"application/octet-stream","size_bytes":100}"#
-                )
-            )
+            .body(Body::from(
+                r#"{"filename":"sofa.exe","content_type":"application/octet-stream","size_bytes":100}"#,
+            ))
             .expect("request");
         let res = app(state.clone()).oneshot(bad_req).await.expect("res");
         assert_eq!(res.status(), StatusCode::BAD_REQUEST);
@@ -661,13 +888,9 @@ mod tests {
             .uri("/api/v1/assets/complete-upload")
             .header("authorization", auth_header("u1:ws-1:editor"))
             .header("content-type", "application/json")
-            .body(
-                Body::from(
-                    format!(
-                        r#"{{"name":"Modern Sofa","asset_type":"model","category":"seating","object_key":"{object_key}"}}"#
-                    )
-                )
-            )
+            .body(Body::from(format!(
+                r#"{{"name":"Modern Sofa","asset_type":"model","category":"seating","object_key":"{object_key}"}}"#
+            )))
             .expect("request");
         let res = app(state).oneshot(complete_req).await.expect("res");
         assert_eq!(res.status(), StatusCode::CREATED);
@@ -690,6 +913,9 @@ mod tests {
             .expect("body");
         let doc: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
         assert!(doc["paths"]["/api/v1/projects/{id}/share"].is_object());
+        assert!(doc["paths"]["/api/v1/projects/{id}/bom"].is_object());
+        assert!(doc["paths"]["/api/v1/projects/{id}/renders"].is_object());
+        assert!(doc["paths"]["/api/v1/renders/{job_id}"].is_object());
         assert!(doc["paths"]["/api/v1/assets/presign-upload"].is_object());
     }
 }
