@@ -185,6 +185,9 @@ export function StudioEditor({ projectId }: { projectId: string }) {
         }
         setTool("select");
         clearSelection();
+      } else if (mode === "walk") {
+        // Walk mode: W/A/S/D belong to the walkthrough, not to drawing tools.
+        return;
       } else if (e.key.toLowerCase() === "v") {
         setTool("select");
       } else if (e.key.toLowerCase() === "w") {

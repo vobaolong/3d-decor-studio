@@ -1,8 +1,10 @@
 "use client";
 
 import React, {
+  forwardRef,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -986,27 +988,16 @@ function FurnitureMesh({
               </mesh>
             ))}
             {/* Apron */}
-            <mesh
-              position={[0, item.height - 0.11, 0]}
-              castShadow={castShadow}
-            >
-              <boxGeometry
-                args={[item.width - 0.2, 0.09, item.depth - 0.2]}
-              />
-              <meshStandardMaterial
-                color={item.accentColor}
-                roughness={0.55}
-              />
+            <mesh position={[0, item.height - 0.11, 0]} castShadow={castShadow}>
+              <boxGeometry args={[item.width - 0.2, 0.09, item.depth - 0.2]} />
+              <meshStandardMaterial color={item.accentColor} roughness={0.55} />
             </mesh>
             {/* Center runner + vase */}
             <mesh position={[0, item.height + 0.003, 0]}>
               <boxGeometry args={[item.width * 0.7, 0.006, 0.34]} />
               <meshStandardMaterial color="#e7e5e4" roughness={0.9} />
             </mesh>
-            <mesh
-              position={[0, item.height + 0.07, 0]}
-              castShadow={castShadow}
-            >
+            <mesh position={[0, item.height + 0.07, 0]} castShadow={castShadow}>
               <cylinderGeometry args={[0.04, 0.06, 0.14, 16]} />
               <meshStandardMaterial color="#a8a29e" roughness={0.5} />
             </mesh>
@@ -1050,20 +1041,14 @@ function FurnitureMesh({
               castShadow={castShadow}
             >
               <cylinderGeometry args={[0.017, 0.017, 0.5, 10]} />
-              <meshStandardMaterial
-                color={item.accentColor}
-                roughness={0.55}
-              />
+              <meshStandardMaterial color={item.accentColor} roughness={0.55} />
             </mesh>
             <mesh
               position={[0.19, 0.7, -item.depth / 2 + 0.05]}
               castShadow={castShadow}
             >
               <cylinderGeometry args={[0.017, 0.017, 0.5, 10]} />
-              <meshStandardMaterial
-                color={item.accentColor}
-                roughness={0.55}
-              />
+              <meshStandardMaterial color={item.accentColor} roughness={0.55} />
             </mesh>
             <mesh
               position={[0, 0.84, -item.depth / 2 + 0.05]}
@@ -1088,18 +1073,12 @@ function FurnitureMesh({
               position={[0, item.height - 0.3, -item.depth / 2 + 0.04]}
               castShadow={castShadow}
             >
-              <meshStandardMaterial
-                color={item.accentColor}
-                roughness={0.6}
-              />
+              <meshStandardMaterial color={item.accentColor} roughness={0.6} />
             </RoundedBox>
             {/* Frame */}
             <mesh position={[0, 0.16, 0]} castShadow={castShadow}>
               <boxGeometry args={[item.width + 0.06, 0.2, item.depth]} />
-              <meshStandardMaterial
-                color={item.accentColor}
-                roughness={0.65}
-              />
+              <meshStandardMaterial color={item.accentColor} roughness={0.65} />
             </mesh>
             {/* Mattress */}
             <RoundedBox
@@ -1263,10 +1242,7 @@ function FurnitureMesh({
             {/* Back panel */}
             <mesh position={[0, item.height / 2, -item.depth / 2 + 0.01]}>
               <boxGeometry args={[item.width, item.height, 0.02]} />
-              <meshStandardMaterial
-                color={item.accentColor}
-                roughness={0.7}
-              />
+              <meshStandardMaterial color={item.accentColor} roughness={0.7} />
             </mesh>
             {/* Shelves */}
             {[0.02, 0.48, 0.94, 1.4, 1.88].map((y, i) => (
@@ -1285,14 +1261,16 @@ function FurnitureMesh({
               </mesh>
             ))}
             {/* Books */}
-            {([
-              [-0.28, 0.62, "#b91c1c", 0.05],
-              [-0.2, 0.66, "#1d4ed8", 0.04],
-              [-0.12, 0.6, "#15803d", 0.055],
-              [0.16, 1.08, "#a16207", 0.05],
-              [0.24, 1.12, "#7c3aed", 0.04],
-              [-0.05, 1.54, "#0e7490", 0.045],
-            ] as const).map(([bx, by, col, bw], i) => (
+            {(
+              [
+                [-0.28, 0.62, "#b91c1c", 0.05],
+                [-0.2, 0.66, "#1d4ed8", 0.04],
+                [-0.12, 0.6, "#15803d", 0.055],
+                [0.16, 1.08, "#a16207", 0.05],
+                [0.24, 1.12, "#7c3aed", 0.04],
+                [-0.05, 1.54, "#0e7490", 0.045],
+              ] as const
+            ).map(([bx, by, col, bw], i) => (
               <mesh
                 key={i}
                 position={[bx, by + 0.11, 0]}
@@ -1324,20 +1302,13 @@ function FurnitureMesh({
             </RoundedBox>
             {/* Left panel leg */}
             <mesh
-              position={[
-                -item.width / 2 + 0.05,
-                (item.height - 0.04) / 2,
-                0,
-              ]}
+              position={[-item.width / 2 + 0.05, (item.height - 0.04) / 2, 0]}
               castShadow={castShadow}
             >
               <boxGeometry
                 args={[0.04, item.height - 0.04, item.depth - 0.1]}
               />
-              <meshStandardMaterial
-                color={item.accentColor}
-                roughness={0.55}
-              />
+              <meshStandardMaterial color={item.accentColor} roughness={0.55} />
             </mesh>
             {/* Right drawer unit */}
             <mesh
@@ -1349,10 +1320,7 @@ function FurnitureMesh({
               castShadow={castShadow}
             >
               <boxGeometry args={[0.4, 0.48, item.depth - 0.08]} />
-              <meshStandardMaterial
-                color={item.accentColor}
-                roughness={0.55}
-              />
+              <meshStandardMaterial color={item.accentColor} roughness={0.55} />
             </mesh>
             {[0.16, 0.32].map((y, i) => (
               <mesh
@@ -1369,22 +1337,14 @@ function FurnitureMesh({
             ))}
             {/* Monitor */}
             <mesh
-              position={[
-                -0.12,
-                item.height + 0.2,
-                -item.depth / 2 + 0.14,
-              ]}
+              position={[-0.12, item.height + 0.2, -item.depth / 2 + 0.14]}
               castShadow={castShadow}
             >
               <boxGeometry args={[0.56, 0.34, 0.03]} />
               <meshStandardMaterial color="#18181b" roughness={0.4} />
             </mesh>
             <mesh
-              position={[
-                -0.12,
-                item.height + 0.2,
-                -item.depth / 2 + 0.157,
-              ]}
+              position={[-0.12, item.height + 0.2, -item.depth / 2 + 0.157]}
             >
               <boxGeometry args={[0.52, 0.3, 0.005]} />
               <meshStandardMaterial
@@ -1395,11 +1355,7 @@ function FurnitureMesh({
               />
             </mesh>
             <mesh
-              position={[
-                -0.12,
-                item.height + 0.02,
-                -item.depth / 2 + 0.14,
-              ]}
+              position={[-0.12, item.height + 0.02, -item.depth / 2 + 0.14]}
             >
               <boxGeometry args={[0.16, 0.02, 0.12]} />
               <meshStandardMaterial color="#27272a" roughness={0.5} />
@@ -1651,9 +1607,7 @@ function FurnitureMesh({
                     ]}
                     rotation={[0, -a, Math.PI / 2]}
                   >
-                    <cylinderGeometry
-                      args={[0.005, 0.005, r, 6]}
-                    />
+                    <cylinderGeometry args={[0.005, 0.005, r, 6]} />
                     <meshStandardMaterial
                       color={item.color}
                       metalness={0.8}
@@ -1856,6 +1810,9 @@ function FurnitureMesh({
 const WALK_SPEED = 2.4; // m/s walking
 const WALK_SPRINT = 4.6; // m/s with Shift
 const EYE_HEIGHT = 1.62; // m, average eye level
+const PITCH_LIMIT = (85 * Math.PI) / 180; // max up/down look angle
+const FOV_MIN = 25;
+const FOV_MAX = 75;
 
 /** True if (x, z) sits inside any room polygon (point-in-polygon, meters). */
 function insideAnyRoom(
@@ -1876,21 +1833,41 @@ function insideAnyRoom(
       const xj = pts[j].x;
       const zj = pts[j].y;
       const intersects =
-        zi > z !== zj > z &&
-        x < ((xj - xi) * (z - zi)) / (zj - zi) + xi;
+        zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi;
       if (intersects) inside = !inside;
     }
     return inside;
   });
 }
 
+type WalkTelemetry = {
+  x: number;
+  z: number;
+  /** Compass heading in radians (atan2 of view direction), for the radar. */
+  heading: number;
+  /** Look pitch in radians, negative = looking up. */
+  pitch: number;
+};
+
+type WalkRigHandle = {
+  setPitchDeg: (deg: number) => void;
+};
+
 /**
  * First-person walk rig: WASD/arrow movement with per-axis wall sliding and
- * room-bounds clamping. Mounted only in "walk" mode.
+ * room-bounds clamping, explicit pitch (up/down look) control, and wheel FOV
+ * zoom. Mounted only in "walk" mode.
  */
-function WalkRig({ floor }: { floor: Floor }) {
+const WalkRig = forwardRef<
+  WalkRigHandle,
+  {
+    floor: Floor;
+    onTelemetry?: (t: WalkTelemetry) => void;
+  }
+>(function WalkRig({ floor, onTelemetry }, ref) {
   const { camera } = useThree();
   const keys = useRef<Record<string, boolean>>({});
+  const pitch = useRef(0); // radians, negative = up
   const forward = useMemo(() => new THREE.Vector3(), []);
   const right = useMemo(() => new THREE.Vector3(), []);
 
@@ -1911,7 +1888,35 @@ function WalkRig({ floor }: { floor: Floor }) {
     camera.position.set(sx, EYE_HEIGHT, sz);
     camera.rotation.set(0, 0, 0);
     camera.lookAt(sx + 1, EYE_HEIGHT, sz);
+    pitch.current = 0;
   }, [camera, floor]);
+
+  // Mouse-wheel FOV zoom while walking.
+  useEffect(() => {
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const cam = camera as THREE.PerspectiveCamera;
+      cam.fov = THREE.MathUtils.clamp(
+        cam.fov + Math.sign(e.deltaY) * 4,
+        FOV_MIN,
+        FOV_MAX,
+      );
+      cam.updateProjectionMatrix();
+    };
+    const dom = document.querySelector("canvas");
+    dom?.addEventListener("wheel", onWheel, { passive: false });
+    return () => dom?.removeEventListener("wheel", onWheel);
+  }, [camera]);
+
+  useImperativeHandle(ref, () => ({
+    setPitchDeg: (deg: number) => {
+      pitch.current = THREE.MathUtils.clamp(
+        (-deg * Math.PI) / 180,
+        -PITCH_LIMIT,
+        PITCH_LIMIT,
+      );
+    },
+  }));
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -1933,13 +1938,35 @@ function WalkRig({ floor }: { floor: Floor }) {
   /* eslint-disable react-hooks/immutability */
   useFrame((_, delta) => {
     const k = keys.current;
-    const fwd =
-      (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
+
+    // Keyboard pitch: R/F (or PageUp/PageDown) tilt the view up/down.
+    const pitchDir =
+      (k.KeyR || k.PageUp ? 1 : 0) - (k.KeyF || k.PageDown ? 1 : 0);
+    if (pitchDir !== 0) {
+      pitch.current = THREE.MathUtils.clamp(
+        pitch.current + pitchDir * delta * 1.4,
+        -PITCH_LIMIT,
+        PITCH_LIMIT,
+      );
+    }
+
+    // Apply look: yaw comes from PointerLockControls, pitch is owned here.
+    camera.rotation.order = "YXZ";
+    camera.rotation.x = pitch.current;
+
+    camera.getWorldDirection(forward);
+    onTelemetry?.({
+      x: camera.position.x,
+      z: camera.position.z,
+      heading: Math.atan2(forward.x, forward.z),
+      pitch: pitch.current,
+    });
+
+    const fwd = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
     const strafe =
       (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0);
     if (fwd === 0 && strafe === 0) return;
 
-    camera.getWorldDirection(forward);
     forward.y = 0;
     if (forward.lengthSq() < 1e-6) return;
     forward.normalize();
@@ -1964,7 +1991,7 @@ function WalkRig({ floor }: { floor: Floor }) {
   /* eslint-enable react-hooks/immutability */
 
   return null;
-}
+});
 
 type OrbitControlsLike = {
   target: THREE.Vector3;
@@ -2071,6 +2098,202 @@ function WallOcclusionTracker({
   return null;
 }
 
+/** Vertical pitch control for walk mode: drag or click to tilt the view. */
+function PitchSlider({ onChange }: { onChange: (deg: number) => void }) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [deg, setDeg] = useState(0);
+
+  const apply = (clientY: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const t = THREE.MathUtils.clamp(
+      1 - (clientY - rect.top) / rect.height,
+      0,
+      1,
+    );
+    // Top = +60deg (look up), bottom = -60deg (look down).
+    const next = Math.round((t * 2 - 1) * 60);
+    setDeg(next);
+    onChange(next);
+  };
+
+  return (
+    <div className="pointer-events-auto flex w-9 flex-col items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900/90 p-1.5 backdrop-blur">
+      <span className="text-[9px] tracking-wide text-zinc-500 uppercase">
+        View
+      </span>
+      <div
+        ref={trackRef}
+        className="relative h-24 w-2 cursor-pointer rounded-full bg-zinc-800"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          apply(e.clientY);
+        }}
+        onPointerMove={(e) => {
+          if (e.buttons === 1) apply(e.clientY);
+        }}
+      >
+        <div
+          className="absolute left-1/2 h-3.5 w-3.5 -translate-x-1/2 translate-y-1/2 rounded-full border border-sky-400 bg-sky-500/80"
+          style={{ bottom: `${((deg / 60 + 1) / 2) * 100}%` }}
+        />
+      </div>
+      <span className="tabular-nums text-[9px] text-zinc-400">
+        {deg > 0 ? `+${deg}` : deg}°
+      </span>
+    </div>
+  );
+}
+
+const RADAR_SIZE = 116;
+const RADAR_RANGE = 5.5; // meters shown from center to edge
+
+/**
+ * Mini radar: floor-plan outline centered on the player with a view cone.
+ * Polls the walk telemetry ref on an interval so it never re-renders the scene.
+ */
+function WalkRadar({
+  floor,
+  telemetry,
+}: {
+  floor: Floor;
+  telemetry: React.RefObject<WalkTelemetry>;
+}) {
+  const [pose, setPose] = useState<WalkTelemetry>(() => ({
+    x: 3,
+    z: 2.25,
+    heading: 0,
+    pitch: 0,
+  }));
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const t = telemetry.current;
+      setPose((prev) =>
+        Math.abs(prev.x - t.x) > 0.005 ||
+        Math.abs(prev.z - t.z) > 0.005 ||
+        Math.abs(prev.heading - t.heading) > 0.005 ||
+        Math.abs(prev.pitch - t.pitch) > 0.005
+          ? { ...t }
+          : prev,
+      );
+    }, 80);
+    return () => window.clearInterval(id);
+  }, [telemetry]);
+
+  const scale = RADAR_SIZE / 2 / RADAR_RANGE; // px per meter
+  const cx = RADAR_SIZE / 2;
+  const cy = RADAR_SIZE / 2;
+  const px = cx + (pose.x - pose.x) * scale; // player always centered
+  const pz = cy + (pose.z - pose.z) * scale;
+
+  // Plan coords (x, z) -> radar px, translated so the player sits at center.
+  const toPx = (x: number, z: number): [number, number] => [
+    cx + (x - pose.x) * scale,
+    cy + (z - pose.z) * scale,
+  ];
+
+  // View cone: heading 0 = +Z; screen +Y is +Z, so heading maps directly.
+  const coneHalf = (30 * Math.PI) / 180;
+  const coneR = 26;
+  const a1 = pose.heading - coneHalf;
+  const a2 = pose.heading + coneHalf;
+  const cone = `M ${px} ${pz} L ${px + Math.sin(a1) * coneR} ${
+    pz + Math.cos(a1) * coneR
+  } A ${coneR} ${coneR} 0 0 1 ${px + Math.sin(a2) * coneR} ${
+    pz + Math.cos(a2) * coneR
+  } Z`;
+
+  return (
+    <div className="pointer-events-none rounded-lg border border-zinc-800 bg-zinc-900/90 p-1.5 backdrop-blur">
+      <svg
+        width={RADAR_SIZE}
+        height={RADAR_SIZE}
+        viewBox={`0 0 ${RADAR_SIZE} ${RADAR_SIZE}`}
+        aria-hidden
+      >
+        <circle
+          cx={cx}
+          cy={cy}
+          r={RADAR_SIZE / 2 - 1}
+          fill="#09090b"
+          stroke="#3f3f46"
+          strokeWidth="1"
+        />
+        {/* Room outlines */}
+        {floor.rooms.map((room) => {
+          const pts = room.nodeIds
+            .map((id) => floor.nodes[id])
+            .filter((p): p is { x: number; y: number } => Boolean(p));
+          if (pts.length < 3) return null;
+          const d = pts
+            .map((p, i) => {
+              const [sx, sy] = toPx(p.x, p.y);
+              return `${i === 0 ? "M" : "L"} ${sx} ${sy}`;
+            })
+            .join(" ");
+          return (
+            <path
+              key={room.id}
+              d={`${d} Z`}
+              fill="#27272a"
+              fillOpacity="0.5"
+              stroke="#71717a"
+              strokeWidth="1.2"
+            />
+          );
+        })}
+        {/* Wall segments */}
+        {floor.walls.map((wall) => {
+          const a = floor.nodes[wall.start];
+          const b = floor.nodes[wall.end];
+          if (!a || !b) return null;
+          const [ax, ay] = toPx(a.x, a.y);
+          const [bx, by] = toPx(b.x, b.y);
+          return (
+            <line
+              key={wall.id}
+              x1={ax}
+              y1={ay}
+              x2={bx}
+              y2={by}
+              stroke="#a1a1aa"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          );
+        })}
+        {/* View cone */}
+        <path d={cone} fill="#38bdf8" fillOpacity="0.3" />
+        {/* Player dot */}
+        <circle cx={px} cy={pz} r="3.4" fill="#38bdf8" stroke="#0c4a6e" />
+        {/* Pitch indicator ring: arc grows as you look up/down */}
+        <circle
+          cx={px}
+          cy={pz}
+          r={5 + Math.abs(pose.pitch) * 6}
+          fill="none"
+          stroke={pose.pitch < 0 ? "#fbbf24" : "#4ade80"}
+          strokeOpacity="0.8"
+          strokeWidth="1.2"
+        />
+        {/* N marker */}
+        <text
+          x={cx}
+          y={10}
+          textAnchor="middle"
+          fontSize="8"
+          fill="#71717a"
+          fontWeight="700"
+        >
+          N
+        </text>
+      </svg>
+    </div>
+  );
+}
+
 export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
   const floor = useSceneStore((s) => s.scene.floors[0]);
   const updateObject = useSceneStore((s) => s.updateObject);
@@ -2090,15 +2313,28 @@ export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
   const [walkLocked, setWalkLocked] = useState(false);
   const [fadedWalls, setFadedWalls] = useState<Record<string, boolean>>({});
   const orbitControls = useRef<OrbitControlsLike | null>(null);
+  const walkRigRef = useRef<WalkRigHandle>(null);
+  // Radar/pitch widgets need fresh player state without re-rendering the scene.
+  const walkTelemetry = useRef<WalkTelemetry>({
+    x: 3,
+    z: 2.25,
+    heading: 0,
+    pitch: 0,
+  });
 
-  const handleRegisterWall = useCallback(
-    (id: string, faded: boolean) => {
-      setFadedWalls((prev) =>
-        prev[id] === faded ? prev : { ...prev, [id]: faded },
-      );
-    },
-    [],
-  );
+  const handleWalkTelemetry = useCallback((t: WalkTelemetry) => {
+    walkTelemetry.current = t;
+  }, []);
+
+  const handlePitchSlider = useCallback((deg: number) => {
+    walkRigRef.current?.setPitchDeg(deg);
+  }, []);
+
+  const handleRegisterWall = useCallback((id: string, faded: boolean) => {
+    setFadedWalls((prev) =>
+      prev[id] === faded ? prev : { ...prev, [id]: faded },
+    );
+  }, []);
 
   const walking = mode === "walk";
 
@@ -2135,13 +2371,22 @@ export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
       )}
 
       {walking && (
+        <div className="pointer-events-none absolute right-3 bottom-3 z-10 flex items-end gap-3">
+          {/* Pitch slider: tilt view up/down without the mouse */}
+          <PitchSlider onChange={handlePitchSlider} />
+          {/* Mini radar showing the floor plan and view heading */}
+          <WalkRadar floor={floor} telemetry={walkTelemetry} />
+        </div>
+      )}
+
+      {walking && (
         <div className="absolute inset-x-0 bottom-6 z-10 flex flex-col items-center gap-2">
           {!walkLocked ? (
             <div className="pointer-events-auto flex items-center gap-3 rounded-lg border border-zinc-700 bg-zinc-900/95 px-4 py-2.5 text-xs text-zinc-200 shadow-xl backdrop-blur">
               <span className="font-medium text-sky-400">Walkthrough</span>
               <span className="text-zinc-400">
-                WASD / arrows to move · mouse to look · Shift to run · Esc to
-                exit
+                WASD move · mouse look · R/F pitch · wheel zoom · Shift run ·
+                Esc exit
               </span>
               <button
                 type="button"
@@ -2153,7 +2398,7 @@ export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
             </div>
           ) : (
             <div className="pointer-events-none rounded-md border border-zinc-800 bg-zinc-900/80 px-2.5 py-1 text-[10px] tracking-wide text-zinc-400 uppercase backdrop-blur">
-              WASD move · Shift run · Esc exit
+              WASD move · R/F pitch · wheel zoom · Esc exit
             </div>
           )}
         </div>
@@ -2301,9 +2546,7 @@ export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
               onTransformChange={(pos) => {
                 const mounted = getCatalogItem(obj.assetId).ceilingMounted;
                 updateObject(obj.id, {
-                  position: mounted
-                    ? [pos[0], obj.position[1], pos[2]]
-                    : pos,
+                  position: mounted ? [pos[0], obj.position[1], pos[2]] : pos,
                 });
               }}
               onDraggingChange={setIsDraggingGizmo}
@@ -2322,7 +2565,11 @@ export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
 
           {walking ? (
             <>
-              <WalkRig floor={floor} />
+              <WalkRig
+                ref={walkRigRef}
+                floor={floor}
+                onTelemetry={handleWalkTelemetry}
+              />
               <PointerLockControls
                 makeDefault
                 onLock={() => setWalkLocked(true)}
