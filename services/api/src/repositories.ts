@@ -13,7 +13,7 @@ export const ProjectSchema = z
     scene: SceneDocumentSchema.nullable(),
     share_slug: z.string().nullable(),
     is_public: z.boolean(),
-    updated_at: z.number()
+    updated_at: z.number(),
   })
   .openapi('Project')
 
@@ -24,7 +24,7 @@ export const AssetSchema = z
     name: z.string(),
     asset_type: z.string(),
     category: z.string(),
-    object_key: z.string().nullable()
+    object_key: z.string().nullable(),
   })
   .openapi('Asset')
 
@@ -42,7 +42,7 @@ export const RenderJobSchema = z
     cost_credits: z.number(),
     output_url: z.string().nullable(),
     created_at: z.number(),
-    finished_at: z.number().nullable()
+    finished_at: z.number().nullable(),
   })
   .openapi('RenderJob')
 
@@ -59,7 +59,7 @@ export class RepositoryError extends Error {
     kind: 'not_found' | 'conflict',
     message: string,
     currentVersion?: number,
-    updatedAt?: number
+    updatedAt?: number,
   ) {
     super(message)
     this.name = 'RepositoryError'
@@ -77,7 +77,7 @@ export class RepositoryError extends Error {
       'conflict',
       'Scene version does not match current server version.',
       currentVersion,
-      updatedAt
+      updatedAt,
     )
   }
 }
@@ -91,12 +91,8 @@ export interface StudioRepositories {
   listForWorkspace(workspaceId: string): Promise<Project[]>
   get(id: string): Promise<Project>
   getByShareSlug(slug: string): Promise<Project>
-  create(title: string, workspaceId: string): Promise<Project>
-  updateScene(
-    id: string,
-    expectedVersion: number,
-    scene: SceneDocument
-  ): Promise<Project>
+  create(title: string, workspaceId: string, scene?: SceneDocument): Promise<Project>
+  updateScene(id: string, expectedVersion: number, scene: SceneDocument): Promise<Project>
   setShare(id: string, isPublic: boolean): Promise<Project>
   listAssets(workspaceId: string, category?: string | null): Promise<Asset[]>
   registerAsset(
@@ -104,7 +100,7 @@ export interface StudioRepositories {
     name: string,
     assetType: string,
     category: string,
-    objectKey: string
+    objectKey: string,
   ): Promise<Asset>
   createOrGetByIdempotency(job: RenderJob): Promise<[RenderJob, boolean]>
   getRenderJob(id: string): Promise<RenderJob>
@@ -134,34 +130,28 @@ export class MemoryRepositories implements StudioRepositories {
   }
 
   async getByShareSlug(slug: string): Promise<Project> {
-    const project = [...this.projects.values()].find(
-      (p) => p.is_public && p.share_slug === slug
-    )
+    const project = [...this.projects.values()].find((p) => p.is_public && p.share_slug === slug)
     if (!project) throw RepositoryError.notFound()
     return { ...project }
   }
 
-  async create(title: string, workspaceId: string): Promise<Project> {
+  async create(title: string, workspaceId: string, scene?: SceneDocument): Promise<Project> {
     const project: Project = {
       id: uuidv7(),
       workspace_id: workspaceId,
       title,
       unit_system: 'metric',
       scene_version: 1,
-      scene: null,
+      scene: scene ?? null,
       share_slug: null,
       is_public: false,
-      updated_at: nowUnixMs()
+      updated_at: nowUnixMs(),
     }
     this.projects.set(project.id, project)
     return { ...project }
   }
 
-  async updateScene(
-    id: string,
-    expectedVersion: number,
-    scene: SceneDocument
-  ): Promise<Project> {
+  async updateScene(id: string, expectedVersion: number, scene: SceneDocument): Promise<Project> {
     const project = this.projects.get(id)
     if (!project) throw RepositoryError.notFound()
     if (project.scene_version !== expectedVersion) {
@@ -184,14 +174,11 @@ export class MemoryRepositories implements StudioRepositories {
     return { ...project }
   }
 
-  async listAssets(
-    workspaceId: string,
-    category?: string | null
-  ): Promise<Asset[]> {
+  async listAssets(workspaceId: string, category?: string | null): Promise<Asset[]> {
     return this.assets.filter(
       (a) =>
         (a.workspace_id === null || a.workspace_id === workspaceId) &&
-        (category == null || a.category === category)
+        (category == null || a.category === category),
     )
   }
 
@@ -200,7 +187,7 @@ export class MemoryRepositories implements StudioRepositories {
     name: string,
     assetType: string,
     category: string,
-    objectKey: string
+    objectKey: string,
   ): Promise<Asset> {
     const asset: Asset = {
       id: uuidv7(),
@@ -208,15 +195,13 @@ export class MemoryRepositories implements StudioRepositories {
       name,
       asset_type: assetType,
       category,
-      object_key: objectKey
+      object_key: objectKey,
     }
     this.assets.push(asset)
     return { ...asset }
   }
 
-  async createOrGetByIdempotency(
-    job: RenderJob
-  ): Promise<[RenderJob, boolean]> {
+  async createOrGetByIdempotency(job: RenderJob): Promise<[RenderJob, boolean]> {
     if (job.idempotency_key) {
       const scopedKey = `${job.workspace_id}:${job.idempotency_key}`
       const existingId = this.renderIdempotency.get(scopedKey)

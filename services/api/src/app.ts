@@ -4,22 +4,9 @@ import { cors } from 'hono/cors'
 import { compress } from 'hono/compress'
 import { v7 as uuidv7 } from 'uuid'
 import { AppError } from './error.js'
-import {
-  extractAuth,
-  nowUnixMs,
-  requireEditorRole,
-  requireWorkspaceAccess
-} from './auth.js'
-import {
-  MemoryRepositories,
-  RepositoryError,
-  type StudioRepositories
-} from './repositories.js'
-import {
-  StubObjectStorage,
-  buildObjectKey,
-  validateUploadRequest
-} from './storage.js'
+import { extractAuth, nowUnixMs, requireEditorRole, requireWorkspaceAccess } from './auth.js'
+import { MemoryRepositories, RepositoryError, type StudioRepositories } from './repositories.js'
+import { StubObjectStorage, buildObjectKey, validateUploadRequest } from './storage.js'
 import { computeBom, type BomReport } from './bom.js'
 import {
   completeUploadRoute,
@@ -34,8 +21,9 @@ import {
   listProjectsRoute,
   presignUploadRoute,
   shareProjectRoute,
-  updateSceneRoute
+  updateSceneRoute,
 } from './routes/definitions.js'
+import { generateLayoutRoute, generateLayoutWithAi } from './routes/ai.js'
 
 export interface AppState {
   repositories: StudioRepositories
@@ -45,7 +33,7 @@ export interface AppState {
 const JOB_TYPE_COSTS: Record<string, number> = {
   image_hd: 1,
   image_4k: 3,
-  panorama_360: 4
+  panorama_360: 4,
 }
 
 const LIGHTING_PRESETS = new Set(['daylight', 'golden_hour', 'evening'])
@@ -89,7 +77,7 @@ export function createApp(state: AppState) {
     app as unknown as {
       openapi: (
         route: Parameters<OpenAPIHono['openapi']>[0],
-        handler: (c: any) => Response | Promise<Response>
+        handler: (c: any) => Response | Promise<Response>,
       ) => void
     }
   ).openapi.bind(app)
@@ -105,17 +93,15 @@ export function createApp(state: AppState) {
   openapiRoute(createProjectRoute, async (c) => {
     const auth = extractAuth(c)
     requireEditorRole(auth)
-    const { title, workspace_id: workspaceId } = c.req.valid('json')
+    const { title, workspace_id: workspaceId, scene } = c.req.valid('json')
     requireWorkspaceAccess(auth, workspaceId)
 
     const trimmed = title.trim()
     if (!trimmed || trimmed.length > 160) {
-      throw AppError.badRequest(
-        'Project title must be between 1 and 160 characters.'
-      )
+      throw AppError.badRequest('Project title must be between 1 and 160 characters.')
     }
 
-    const project = await state.repositories.create(trimmed, workspaceId)
+    const project = await state.repositories.create(trimmed, workspaceId, scene)
     return c.json(project, 201)
   })
 
@@ -136,9 +122,7 @@ export function createApp(state: AppState) {
     const existing = await guard(() => state.repositories.get(id))
     requireWorkspaceAccess(auth, existing.workspace_id)
 
-    const updated = await guard(() =>
-      state.repositories.updateScene(id, expectedVersion, scene)
-    )
+    const updated = await guard(() => state.repositories.updateScene(id, expectedVersion, scene))
     return c.json(updated)
   })
 
@@ -155,7 +139,7 @@ export function createApp(state: AppState) {
         total_wall_length_m: 0,
         net_wall_area_m2: 0,
         opening_count: 0,
-        furniture_items: []
+        furniture_items: [],
       }
       return c.json(empty)
     }
@@ -166,23 +150,18 @@ export function createApp(state: AppState) {
     const auth = extractAuth(c)
     requireEditorRole(auth)
     const { id } = c.req.valid('param')
-    const { job_type: jobType, lighting_preset: lightingPresetRaw } =
-      c.req.valid('json')
+    const { job_type: jobType, lighting_preset: lightingPresetRaw } = c.req.valid('json')
     const project = await guard(() => state.repositories.get(id))
     requireWorkspaceAccess(auth, project.workspace_id)
 
     const costCredits = JOB_TYPE_COSTS[jobType]
     if (costCredits === undefined) {
-      throw AppError.badRequest(
-        'job_type must be one of: image_hd, image_4k, panorama_360.'
-      )
+      throw AppError.badRequest('job_type must be one of: image_hd, image_4k, panorama_360.')
     }
 
     const lightingPreset = lightingPresetRaw ?? 'daylight'
     if (!LIGHTING_PRESETS.has(lightingPreset)) {
-      throw AppError.badRequest(
-        'lighting_preset must be one of: daylight, golden_hour, evening.'
-      )
+      throw AppError.badRequest('lighting_preset must be one of: daylight, golden_hour, evening.')
     }
 
     const rawKey = c.req.header('idempotency-key')?.trim()
@@ -201,11 +180,10 @@ export function createApp(state: AppState) {
       cost_credits: costCredits,
       output_url: null,
       created_at: nowUnixMs(),
-      finished_at: null
+      finished_at: null,
     }
 
-    const [job, createdNew] =
-      await state.repositories.createOrGetByIdempotency(candidate)
+    const [job, createdNew] = await state.repositories.createOrGetByIdempotency(candidate)
     return c.json(job, createdNew ? 201 : 200)
   })
 
@@ -227,16 +205,13 @@ export function createApp(state: AppState) {
     requireWorkspaceAccess(auth, existing.workspace_id)
 
     const updated = await guard(() => state.repositories.setShare(id, isPublic))
-    const shareUrl =
-      updated.share_slug && updated.is_public
-        ? `/share/${updated.share_slug}`
-        : null
+    const shareUrl = updated.share_slug && updated.is_public ? `/share/${updated.share_slug}` : null
 
     return c.json({
       project_id: updated.id,
       is_public: updated.is_public,
       share_slug: updated.share_slug,
-      share_url: shareUrl
+      share_url: shareUrl,
     })
   })
 
@@ -249,38 +224,23 @@ export function createApp(state: AppState) {
   openapiRoute(listAssetsRoute, async (c) => {
     const auth = extractAuth(c)
     const { category } = c.req.valid('query')
-    return c.json(
-      state.repositories.listAssets(auth.workspaceId, category ?? null)
-    )
+    return c.json(state.repositories.listAssets(auth.workspaceId, category ?? null))
   })
 
   openapiRoute(presignUploadRoute, async (c) => {
     const auth = extractAuth(c)
     requireEditorRole(auth)
-    const {
-      filename,
-      content_type: contentType,
-      size_bytes: sizeBytes
-    } = c.req.valid('json')
+    const { filename, content_type: contentType, size_bytes: sizeBytes } = c.req.valid('json')
     const scope = validateUploadRequest(filename, contentType, sizeBytes)
     const objectKey = buildObjectKey(auth.workspaceId, scope, filename)
-    const presigned = await state.storage.presignUpload(
-      objectKey,
-      contentType,
-      300
-    )
+    const presigned = await state.storage.presignUpload(objectKey, contentType, 300)
     return c.json(presigned)
   })
 
   openapiRoute(completeUploadRoute, async (c) => {
     const auth = extractAuth(c)
     requireEditorRole(auth)
-    const {
-      name,
-      asset_type: assetType,
-      category,
-      object_key: objectKey
-    } = c.req.valid('json')
+    const { name, asset_type: assetType, category, object_key: objectKey } = c.req.valid('json')
 
     const expectedPrefix = `workspaces/${auth.workspaceId}/`
     if (!objectKey.startsWith(expectedPrefix)) {
@@ -290,9 +250,7 @@ export function createApp(state: AppState) {
       throw AppError.badRequest('Asset name is required.')
     }
     if (!['model', 'material', 'hdr'].includes(assetType)) {
-      throw AppError.badRequest(
-        'asset_type must be one of: model, material, hdr.'
-      )
+      throw AppError.badRequest('asset_type must be one of: model, material, hdr.')
     }
 
     const asset = await state.repositories.registerAsset(
@@ -300,9 +258,15 @@ export function createApp(state: AppState) {
       name.trim(),
       assetType,
       category.trim(),
-      objectKey
+      objectKey,
     )
     return c.json(asset, 201)
+  })
+
+  openapiRoute(generateLayoutRoute, async (c) => {
+    const input = c.req.valid('json')
+    const result = await generateLayoutWithAi(input)
+    return c.json(result, 200)
   })
 
   // Error envelope: { error: { code, message, details?, requestId } }
@@ -320,8 +284,8 @@ export function createApp(state: AppState) {
     info: {
       title: 'My 3D Studio API',
       version: '0.1.0',
-      description: 'Backend API for 2D/3D interior design platform'
-    }
+      description: 'Backend API for 2D/3D interior design platform',
+    },
   })
 
   return app
@@ -330,7 +294,7 @@ export function createApp(state: AppState) {
 export function testState(): AppState {
   return {
     repositories: new MemoryRepositories(),
-    storage: new StubObjectStorage('https://assets.local.example')
+    storage: new StubObjectStorage('https://assets.local.example'),
   }
 }
 

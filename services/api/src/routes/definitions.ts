@@ -7,7 +7,7 @@ import { ErrorEnvelopeSchema } from '../error.js'
 
 const envelope = (description: string) => ({
   description,
-  content: { 'application/json': { schema: ErrorEnvelopeSchema } }
+  content: { 'application/json': { schema: ErrorEnvelopeSchema } },
 })
 
 export const healthRoute = createRoute({
@@ -19,11 +19,11 @@ export const healthRoute = createRoute({
       description: 'Service is healthy',
       content: {
         'application/json': {
-          schema: z.object({ status: z.string() }).openapi('HealthResponse')
-        }
-      }
-    }
-  }
+          schema: z.object({ status: z.string() }).openapi('HealthResponse'),
+        },
+      },
+    },
+  },
 })
 
 export const listProjectsRoute = createRoute({
@@ -34,10 +34,10 @@ export const listProjectsRoute = createRoute({
   responses: {
     200: {
       description: 'Workspace projects',
-      content: { 'application/json': { schema: z.array(ProjectSchema) } }
+      content: { 'application/json': { schema: z.array(ProjectSchema) } },
     },
-    401: envelope('Unauthorized')
-  }
+    401: envelope('Unauthorized'),
+  },
 })
 
 export const createProjectRoute = createRoute({
@@ -50,21 +50,25 @@ export const createProjectRoute = createRoute({
       content: {
         'application/json': {
           schema: z
-            .object({ title: z.string(), workspace_id: z.string() })
-            .openapi('CreateProjectRequest')
-        }
-      }
-    }
+            .object({
+              title: z.string(),
+              workspace_id: z.string(),
+              scene: SceneDocumentSchema.optional(),
+            })
+            .openapi('CreateProjectRequest'),
+        },
+      },
+    },
   },
   responses: {
     201: {
       description: 'Project created',
-      content: { 'application/json': { schema: ProjectSchema } }
+      content: { 'application/json': { schema: ProjectSchema } },
     },
     400: envelope('Validation error'),
     401: envelope('Unauthorized'),
-    403: envelope('Forbidden')
-  }
+    403: envelope('Forbidden'),
+  },
 })
 
 const projectPath = z.object({ id: z.string().openapi('ProjectId') })
@@ -78,12 +82,12 @@ export const getProjectRoute = createRoute({
   responses: {
     200: {
       description: 'Project details',
-      content: { 'application/json': { schema: ProjectSchema } }
+      content: { 'application/json': { schema: ProjectSchema } },
     },
     401: envelope('Unauthorized'),
     403: envelope('Forbidden'),
-    404: envelope('Not found')
-  }
+    404: envelope('Not found'),
+  },
 })
 
 export const updateSceneRoute = createRoute({
@@ -99,23 +103,23 @@ export const updateSceneRoute = createRoute({
           schema: z
             .object({
               expected_version: z.number(),
-              scene: SceneDocumentSchema
+              scene: SceneDocumentSchema,
             })
-            .openapi('SceneUpdateRequest')
-        }
-      }
-    }
+            .openapi('SceneUpdateRequest'),
+        },
+      },
+    },
   },
   responses: {
     200: {
       description: 'Scene updated',
-      content: { 'application/json': { schema: ProjectSchema } }
+      content: { 'application/json': { schema: ProjectSchema } },
     },
     401: envelope('Unauthorized'),
     403: envelope('Forbidden'),
     404: envelope('Not found'),
-    409: envelope('Version conflict')
-  }
+    409: envelope('Version conflict'),
+  },
 })
 
 export const getProjectBomRoute = createRoute({
@@ -127,12 +131,12 @@ export const getProjectBomRoute = createRoute({
   responses: {
     200: {
       description: 'Bill of Materials report',
-      content: { 'application/json': { schema: BomReportSchema } }
+      content: { 'application/json': { schema: BomReportSchema } },
     },
     401: envelope('Unauthorized'),
     403: envelope('Forbidden'),
-    404: envelope('Not found')
-  }
+    404: envelope('Not found'),
+  },
 })
 
 export const createRenderJobRoute = createRoute({
@@ -143,7 +147,7 @@ export const createRenderJobRoute = createRoute({
   request: {
     params: projectPath,
     headers: z.object({
-      'Idempotency-Key': z.string().optional().openapi('IdempotencyKey')
+      'Idempotency-Key': z.string().optional().openapi('IdempotencyKey'),
     }),
     body: {
       content: {
@@ -151,27 +155,27 @@ export const createRenderJobRoute = createRoute({
           schema: z
             .object({
               job_type: z.string(),
-              lighting_preset: z.string().nullish()
+              lighting_preset: z.string().nullish(),
             })
-            .openapi('CreateRenderRequest')
-        }
-      }
-    }
+            .openapi('CreateRenderRequest'),
+        },
+      },
+    },
   },
   responses: {
     201: {
       description: 'Render job queued',
-      content: { 'application/json': { schema: RenderJobSchema } }
+      content: { 'application/json': { schema: RenderJobSchema } },
     },
     200: {
       description: 'Existing render job returned via Idempotency-Key',
-      content: { 'application/json': { schema: RenderJobSchema } }
+      content: { 'application/json': { schema: RenderJobSchema } },
     },
     400: envelope('Validation error'),
     401: envelope('Unauthorized'),
     403: envelope('Forbidden'),
-    404: envelope('Not found')
-  }
+    404: envelope('Not found'),
+  },
 })
 
 export const getRenderJobRoute = createRoute({
@@ -180,17 +184,17 @@ export const getRenderJobRoute = createRoute({
   tags: ['renders'],
   security: [{ bearerAuth: [] }],
   request: {
-    params: z.object({ job_id: z.string().openapi('RenderJobId') })
+    params: z.object({ job_id: z.string().openapi('RenderJobId') }),
   },
   responses: {
     200: {
       description: 'Render job details',
-      content: { 'application/json': { schema: RenderJobSchema } }
+      content: { 'application/json': { schema: RenderJobSchema } },
     },
     401: envelope('Unauthorized'),
     403: envelope('Forbidden'),
-    404: envelope('Not found')
-  }
+    404: envelope('Not found'),
+  },
 })
 
 export const shareProjectRoute = createRoute({
@@ -203,12 +207,10 @@ export const shareProjectRoute = createRoute({
     body: {
       content: {
         'application/json': {
-          schema: z
-            .object({ is_public: z.boolean() })
-            .openapi('ShareProjectRequest')
-        }
-      }
-    }
+          schema: z.object({ is_public: z.boolean() }).openapi('ShareProjectRequest'),
+        },
+      },
+    },
   },
   responses: {
     200: {
@@ -220,16 +222,16 @@ export const shareProjectRoute = createRoute({
               project_id: z.string(),
               is_public: z.boolean(),
               share_slug: z.string().nullable(),
-              share_url: z.string().nullable()
+              share_url: z.string().nullable(),
             })
-            .openapi('ShareProjectResponse')
-        }
-      }
+            .openapi('ShareProjectResponse'),
+        },
+      },
     },
     401: envelope('Unauthorized'),
     403: envelope('Forbidden'),
-    404: envelope('Not found')
-  }
+    404: envelope('Not found'),
+  },
 })
 
 export const getSharedProjectRoute = createRoute({
@@ -237,15 +239,15 @@ export const getSharedProjectRoute = createRoute({
   path: '/api/v1/share/{slug}',
   tags: ['share'],
   request: {
-    params: z.object({ slug: z.string().openapi('ShareSlug') })
+    params: z.object({ slug: z.string().openapi('ShareSlug') }),
   },
   responses: {
     200: {
       description: 'Public read-only project',
-      content: { 'application/json': { schema: ProjectSchema } }
+      content: { 'application/json': { schema: ProjectSchema } },
     },
-    404: envelope('Not found')
-  }
+    404: envelope('Not found'),
+  },
 })
 
 export const listAssetsRoute = createRoute({
@@ -255,16 +257,16 @@ export const listAssetsRoute = createRoute({
   security: [{ bearerAuth: [] }],
   request: {
     query: z.object({
-      category: z.string().optional().openapi('AssetCategory')
-    })
+      category: z.string().optional().openapi('AssetCategory'),
+    }),
   },
   responses: {
     200: {
       description: 'Available assets',
-      content: { 'application/json': { schema: z.array(AssetSchema) } }
+      content: { 'application/json': { schema: z.array(AssetSchema) } },
     },
-    401: envelope('Unauthorized')
-  }
+    401: envelope('Unauthorized'),
+  },
 })
 
 export const presignUploadRoute = createRoute({
@@ -280,22 +282,22 @@ export const presignUploadRoute = createRoute({
             .object({
               filename: z.string(),
               content_type: z.string(),
-              size_bytes: z.number()
+              size_bytes: z.number(),
             })
-            .openapi('PresignUploadRequest')
-        }
-      }
-    }
+            .openapi('PresignUploadRequest'),
+        },
+      },
+    },
   },
   responses: {
     200: {
       description: 'Presigned upload URL issued',
-      content: { 'application/json': { schema: PresignedUploadSchema } }
+      content: { 'application/json': { schema: PresignedUploadSchema } },
     },
     400: envelope('Validation error'),
     401: envelope('Unauthorized'),
-    403: envelope('Forbidden')
-  }
+    403: envelope('Forbidden'),
+  },
 })
 
 export const completeUploadRoute = createRoute({
@@ -312,20 +314,20 @@ export const completeUploadRoute = createRoute({
               name: z.string(),
               asset_type: z.string(),
               category: z.string(),
-              object_key: z.string()
+              object_key: z.string(),
             })
-            .openapi('CompleteUploadRequest')
-        }
-      }
-    }
+            .openapi('CompleteUploadRequest'),
+        },
+      },
+    },
   },
   responses: {
     201: {
       description: 'Asset registered',
-      content: { 'application/json': { schema: AssetSchema } }
+      content: { 'application/json': { schema: AssetSchema } },
     },
     400: envelope('Validation error'),
     401: envelope('Unauthorized'),
-    403: envelope('Forbidden')
-  }
+    403: envelope('Forbidden'),
+  },
 })

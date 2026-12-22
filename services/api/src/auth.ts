@@ -4,11 +4,7 @@ import { AppError } from './error.js'
 export const WorkspaceRoles = ['owner', 'admin', 'editor', 'viewer'] as const
 export type WorkspaceRole = (typeof WorkspaceRoles)[number]
 
-const EDIT_ROLES: ReadonlySet<WorkspaceRole> = new Set([
-  'owner',
-  'admin',
-  'editor'
-])
+const EDIT_ROLES: ReadonlySet<WorkspaceRole> = new Set(['owner', 'admin', 'editor'])
 
 export function roleCanEdit(role: WorkspaceRole): boolean {
   return EDIT_ROLES.has(role)
@@ -84,10 +80,7 @@ function parseToken(token: string): AuthContext {
   return { userId, workspaceId, role }
 }
 
-export function requireWorkspaceAccess(
-  auth: AuthContext,
-  workspaceId: string
-): void {
+export function requireWorkspaceAccess(auth: AuthContext, workspaceId: string): void {
   if (auth.workspaceId !== workspaceId) {
     throw AppError.forbidden('You do not have access to this workspace.')
   }

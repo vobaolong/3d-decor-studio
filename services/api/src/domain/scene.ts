@@ -1,12 +1,8 @@
 import { z } from 'zod'
 
-export const SceneNodeSchema = z
-  .object({ x: z.number(), y: z.number() })
-  .openapi('SceneNode')
+export const SceneNodeSchema = z.object({ x: z.number(), y: z.number() }).openapi('SceneNode')
 
-export const OpeningTypeSchema = z
-  .enum(['door', 'window'])
-  .openapi('OpeningType')
+export const OpeningTypeSchema = z.enum(['door', 'window']).openapi('OpeningType')
 
 export const OpeningSchema = z
   .object({
@@ -16,7 +12,7 @@ export const OpeningSchema = z
     offset: z.number(),
     width: z.number(),
     height: z.number(),
-    sillHeight: z.number()
+    sillHeight: z.number(),
   })
   .openapi('Opening')
 
@@ -29,7 +25,7 @@ export const WallSchema = z
     height: z.number(),
     materialLeft: z.string().nullish(),
     materialRight: z.string().nullish(),
-    openings: z.array(OpeningSchema)
+    openings: z.array(OpeningSchema),
   })
   .openapi('Wall')
 
@@ -39,7 +35,7 @@ export const RoomSchema = z
     name: z.string(),
     type: z.string(),
     nodeIds: z.array(z.string()),
-    floorMaterialId: z.string().nullish()
+    floorMaterialId: z.string().nullish(),
   })
   .openapi('Room')
 
@@ -50,7 +46,7 @@ export const SceneObjectSchema = z
     position: z.tuple([z.number(), z.number(), z.number()]),
     rotationY: z.number(),
     scale: z.tuple([z.number(), z.number(), z.number()]),
-    materialOverrides: z.record(z.string(), z.string()).default({})
+    materialOverrides: z.record(z.string(), z.string()).default({}),
   })
   .openapi('SceneObject')
 
@@ -62,7 +58,7 @@ export const FloorSchema = z
     nodes: z.record(z.string(), SceneNodeSchema),
     walls: z.array(WallSchema),
     rooms: z.array(RoomSchema),
-    objects: z.array(SceneObjectSchema)
+    objects: z.array(SceneObjectSchema),
   })
   .openapi('Floor')
 
@@ -70,7 +66,7 @@ export const EnvironmentSchema = z
   .object({
     hdrPreset: z.string(),
     exposure: z.number(),
-    sunAzimuth: z.number()
+    sunAzimuth: z.number(),
   })
   .openapi('Environment')
 
@@ -79,7 +75,7 @@ export const SceneDocumentSchema = z
     schemaVersion: z.number(),
     unit: z.string(),
     floors: z.array(FloorSchema),
-    environment: EnvironmentSchema
+    environment: EnvironmentSchema,
   })
   .openapi('SceneDocument')
 

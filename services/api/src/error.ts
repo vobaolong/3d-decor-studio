@@ -7,13 +7,13 @@ export const ErrorBodySchema = z
     code: z.string(),
     message: z.string(),
     details: z.unknown().optional(),
-    requestId: z.string()
+    requestId: z.string(),
   })
   .openapi('ErrorBody')
 
 export const ErrorEnvelopeSchema = z
   .object({
-    error: ErrorBodySchema
+    error: ErrorBodySchema,
   })
   .openapi('ErrorEnvelope')
 
@@ -24,12 +24,7 @@ export class AppError extends Error {
   readonly code: string
   readonly details?: unknown
 
-  constructor(
-    status: ContentfulStatusCode,
-    code: string,
-    message: string,
-    details?: unknown
-  ) {
+  constructor(status: ContentfulStatusCode, code: string, message: string, details?: unknown) {
     super(message)
     this.name = 'AppError'
     this.status = status
@@ -60,8 +55,8 @@ export class AppError extends Error {
       'Scene version does not match current server version.',
       {
         currentVersion,
-        updatedAt
-      }
+        updatedAt,
+      },
     )
   }
 
@@ -73,7 +68,7 @@ export class AppError extends Error {
     const error: ErrorEnvelope['error'] = {
       code: this.code,
       message: this.message,
-      requestId: `req_${uuidv7()}`
+      requestId: `req_${uuidv7()}`,
     }
     if (this.details !== undefined) {
       error.details = this.details

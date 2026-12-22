@@ -12,7 +12,7 @@ export const BomReportSchema = z
     total_wall_length_m: z.number(),
     net_wall_area_m2: z.number(),
     opening_count: z.number(),
-    furniture_items: z.array(BomItemRowSchema)
+    furniture_items: z.array(BomItemRowSchema),
   })
   .openapi('BomReport')
 
@@ -40,10 +40,7 @@ export function computeBom(projectId: string, scene: SceneDocument): BomReport {
       const len = Math.hypot(b.x - a.x, b.y - a.y)
       totalWallLengthM += len
       const grossArea = len * wall.height
-      const openingArea = wall.openings.reduce(
-        (sum, o) => sum + o.width * o.height,
-        0
-      )
+      const openingArea = wall.openings.reduce((sum, o) => sum + o.width * o.height, 0)
       openingCount += wall.openings.length
       netWallAreaM2 += Math.max(0, grossArea - openingArea)
     }
@@ -63,7 +60,7 @@ export function computeBom(projectId: string, scene: SceneDocument): BomReport {
     total_wall_length_m: round2(totalWallLengthM),
     net_wall_area_m2: round2(netWallAreaM2),
     opening_count: openingCount,
-    furniture_items: furnitureItems
+    furniture_items: furnitureItems,
   }
 }
 
