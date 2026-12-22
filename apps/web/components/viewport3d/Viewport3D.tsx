@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   ContactShadows,
@@ -100,12 +106,15 @@ function ExtrudedWall({
   nodes,
   isSelected,
   castShadow,
+  transparent,
   onSelect,
 }: {
   wall: Wall;
   nodes: Floor["nodes"];
   isSelected: boolean;
   castShadow: boolean;
+  /** Fades this wall when the camera views the room from its outer side. */
+  transparent: boolean;
   onSelect: () => void;
 }) {
   const start = nodes[wall.start];
@@ -179,7 +188,7 @@ function ExtrudedWall({
     <group position={[start.x, 0, start.y]} rotation={[0, angleY, 0]}>
       <mesh
         geometry={geometry}
-        castShadow={castShadow}
+        castShadow={castShadow && !transparent}
         receiveShadow={castShadow}
         onClick={(e) => {
           e.stopPropagation();
@@ -192,6 +201,10 @@ function ExtrudedWall({
           metalness={mat.metalness}
           bumpMap={plasterBump ?? undefined}
           bumpScale={0.008}
+          transparent={transparent}
+          opacity={transparent ? 0.16 : 1}
+          depthWrite={!transparent}
+          side={THREE.DoubleSide}
         />
       </mesh>
 
@@ -203,7 +216,12 @@ function ExtrudedWall({
           receiveShadow={castShadow}
         >
           <boxGeometry args={[b - a, 0.09, wall.thickness + 0.022]} />
-          <meshStandardMaterial color="#e7e5e4" roughness={0.62} />
+          <meshStandardMaterial
+            color="#e7e5e4"
+            roughness={0.62}
+            transparent={transparent}
+            opacity={transparent ? 0.2 : 1}
+          />
         </mesh>
       ))}
 
@@ -2013,6 +2031,46 @@ function CameraViewRig({
   return null;
 }
 
+/**
+ * Tracks which walls face away from the camera (camera outside the room on
+ * that wall's side) so they fade out dollhouse-style. Runs inside the Canvas.
+ */
+function WallOcclusionTracker({
+  walls,
+  nodes,
+  registerWall,
+}: {
+  walls: Wall[];
+  nodes: Floor["nodes"];
+  registerWall: (id: string, faded: boolean) => void;
+}) {
+  const { camera } = useThree();
+  useEffect(() => {
+    for (const wall of walls) {
+      const a = nodes[wall.start];
+      const b = nodes[wall.end];
+      if (!a || !b) continue;
+      const wx = b.x - a.x;
+      const wy = b.y - a.y;
+      const len = Math.hypot(wx, wy);
+      if (len < 1e-3) continue;
+      // Left-hand normal of the wall segment, pointing to the room side.
+      const nx = -wy / len;
+      const ny = wx / len;
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      // Camera relative to the wall plane along the room-facing normal.
+      const side =
+        (camera.position.x - mx) * nx + (camera.position.z - my) * ny;
+      // Positive: camera is on the room side (keep wall). Negative: camera
+      // is beyond the wall looking in (fade it). Tiny epsilon avoids flicker
+      // exactly on the plane.
+      registerWall(wall.id, side < -0.05);
+    }
+  });
+  return null;
+}
+
 export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
   const floor = useSceneStore((s) => s.scene.floors[0]);
   const updateObject = useSceneStore((s) => s.updateObject);
@@ -2030,7 +2088,17 @@ export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
   const [contextLost, setContextLost] = useState(false);
   const [isDraggingGizmo, setIsDraggingGizmo] = useState(false);
   const [walkLocked, setWalkLocked] = useState(false);
+  const [fadedWalls, setFadedWalls] = useState<Record<string, boolean>>({});
   const orbitControls = useRef<OrbitControlsLike | null>(null);
+
+  const handleRegisterWall = useCallback(
+    (id: string, faded: boolean) => {
+      setFadedWalls((prev) =>
+        prev[id] === faded ? prev : { ...prev, [id]: faded },
+      );
+    },
+    [],
+  );
 
   const walking = mode === "walk";
 
@@ -2199,6 +2267,7 @@ export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
               wall={wall}
               nodes={floor.nodes}
               castShadow={!lowPerfMode}
+              transparent={!walking && Boolean(fadedWalls[wall.id])}
               isSelected={
                 !readOnly && selectedKind === "wall" && selectedId === wall.id
               }
@@ -2207,6 +2276,13 @@ export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
               }}
             />
           ))}
+          {!walking && (
+            <WallOcclusionTracker
+              walls={floor.walls}
+              nodes={floor.nodes}
+              registerWall={handleRegisterWall}
+            />
+          )}
 
           {floor.objects.map((obj) => (
             <FurnitureMesh
