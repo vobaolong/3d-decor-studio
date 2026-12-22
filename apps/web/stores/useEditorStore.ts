@@ -3,12 +3,14 @@ import type { RenderLightingPreset } from "@/lib/api/schema";
 import type { UnitSystem } from "@/lib/geometry/floorplan";
 
 export type ViewMode = "2d" | "split" | "3d" | "walk";
+export type CameraViewId = "iso" | "top" | "front" | "side" | "corner";
 export type EditorTool = "select" | "wall" | "door" | "window";
 export type SelectedKind = "wall" | "room" | "object" | null;
 export type LeftTab = "build" | "catalog" | "materials";
 
 interface EditorState {
   mode: ViewMode;
+  cameraView: CameraViewId;
   tool: EditorTool;
   unit: UnitSystem;
   lightingPreset: RenderLightingPreset;
@@ -24,6 +26,7 @@ interface EditorState {
   selectedKind: SelectedKind;
   saveStatus: "saved" | "saving" | "offline";
   setMode: (mode: ViewMode) => void;
+  setCameraView: (view: CameraViewId) => void;
   setTool: (tool: EditorTool) => void;
   setUnit: (unit: UnitSystem) => void;
   setLightingPreset: (preset: RenderLightingPreset) => void;
@@ -42,6 +45,7 @@ interface EditorState {
 
 export const useEditorStore = create<EditorState>((set) => ({
   mode: "split",
+  cameraView: "iso",
   tool: "select",
   unit: "m",
   lightingPreset: "daylight",
@@ -57,6 +61,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   selectedKind: null,
   saveStatus: "saved",
   setMode: (mode) => set({ mode }),
+  setCameraView: (cameraView) => set({ cameraView }),
   setTool: (tool) => set({ tool }),
   setUnit: (unit) => set({ unit }),
   setLightingPreset: (lightingPreset) => set({ lightingPreset }),

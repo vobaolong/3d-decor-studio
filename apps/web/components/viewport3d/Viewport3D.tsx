@@ -27,7 +27,7 @@ import {
 } from "@/lib/geometry/textures";
 import { GltfModel } from "@/components/viewport3d/GltfModel";
 import { useAssetStore } from "@/stores/useAssetStore";
-import { useEditorStore } from "@/stores/useEditorStore";
+import { useEditorStore, type CameraViewId } from "@/stores/useEditorStore";
 import { useSceneStore } from "@/stores/useSceneStore";
 
 const LIGHTING_RIG: Record<
@@ -1948,6 +1948,71 @@ function WalkRig({ floor }: { floor: Floor }) {
   return null;
 }
 
+type OrbitControlsLike = {
+  target: THREE.Vector3;
+  update: () => void;
+  enabled: boolean;
+};
+
+/** Camera presets for the 3D orbit viewport. Target is the room centroid. */
+const CAMERA_VIEWS: {
+  id: CameraViewId;
+  label: string;
+  dir: [number, number, number];
+  distance: number;
+}[] = [
+  { id: "iso", label: "Iso", dir: [0.72, 0.52, 0.72], distance: 12.5 },
+  { id: "top", label: "Top", dir: [0, 1, 0.001], distance: 13 },
+  { id: "front", label: "Front", dir: [0, 0.14, 1], distance: 11 },
+  { id: "side", label: "Side", dir: [1, 0.14, 0], distance: 11 },
+  { id: "corner", label: "Corner", dir: [1, 0.35, 1], distance: 11 },
+];
+
+/** Smoothly flies the orbit camera to a preset; unmounts when done. */
+function CameraViewRig({
+  controlsRef,
+  roomCenter,
+}: {
+  controlsRef: React.RefObject<OrbitControlsLike | null>;
+  roomCenter: [number, number, number];
+}) {
+  const cameraView = useEditorStore((s) => s.cameraView);
+  const { camera } = useThree();
+  const progress = useRef(1);
+  const fromPos = useRef(new THREE.Vector3());
+  const fromTarget = useRef(new THREE.Vector3());
+
+  useEffect(() => {
+    const controls = controlsRef.current;
+    progress.current = 0;
+    if (controls) {
+      fromPos.current.copy(camera.position);
+      fromTarget.current.copy(controls.target);
+    }
+  }, [cameraView, camera, controlsRef]);
+
+  useFrame((_, delta) => {
+    const view = CAMERA_VIEWS.find((v) => v.id === cameraView);
+    const controls = controlsRef.current;
+    if (!view || !controls || progress.current >= 1) return;
+    progress.current = Math.min(1, progress.current + delta * 2.2);
+    const t =
+      progress.current < 0.5
+        ? 2 * progress.current * progress.current
+        : 1 - Math.pow(-2 * progress.current + 2, 2) / 2; // easeInOutQuad
+
+    const dir = new THREE.Vector3(...view.dir).normalize();
+    const target = new THREE.Vector3(...roomCenter);
+    const toPos = target.clone().add(dir.multiplyScalar(view.distance));
+
+    camera.position.lerpVectors(fromPos.current, toPos, t);
+    controls.target.lerpVectors(fromTarget.current, target, t);
+    controls.update();
+  });
+
+  return null;
+}
+
 export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
   const floor = useSceneStore((s) => s.scene.floors[0]);
   const updateObject = useSceneStore((s) => s.updateObject);
@@ -1958,17 +2023,36 @@ export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
   const lightingPreset = useEditorStore((s) => s.lightingPreset);
   const mode = useEditorStore((s) => s.mode);
   const setMode = useEditorStore((s) => s.setMode);
+  const cameraView = useEditorStore((s) => s.cameraView);
+  const setCameraView = useEditorStore((s) => s.setCameraView);
   const select = useEditorStore((s) => s.select);
   const clearSelection = useEditorStore((s) => s.clearSelection);
   const [contextLost, setContextLost] = useState(false);
   const [isDraggingGizmo, setIsDraggingGizmo] = useState(false);
   const [walkLocked, setWalkLocked] = useState(false);
+  const orbitControls = useRef<OrbitControlsLike | null>(null);
 
   const walking = mode === "walk";
 
   if (!floor) return null;
 
   const rig = LIGHTING_RIG[lightingPreset];
+
+  // Room centroid used as the orbit/preset target.
+  let roomCenter: [number, number, number] = [3, 0.8, 2.25];
+  const firstRoom = floor.rooms[0];
+  if (firstRoom) {
+    const pts = firstRoom.nodeIds
+      .map((id) => floor.nodes[id])
+      .filter((p): p is { x: number; y: number } => Boolean(p));
+    if (pts.length >= 3) {
+      roomCenter = [
+        pts.reduce((acc, p) => acc + p.x, 0) / pts.length,
+        0.8,
+        pts.reduce((acc, p) => acc + p.y, 0) / pts.length,
+      ];
+    }
+  }
 
   return (
     <div className="relative h-full w-full bg-zinc-900">
@@ -2004,6 +2088,26 @@ export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
               WASD move · Shift run · Esc exit
             </div>
           )}
+        </div>
+      )}
+
+      {!walking && (
+        <div className="absolute top-3 right-3 z-10 flex items-center gap-0.5 rounded-md border border-zinc-800 bg-zinc-900/90 p-0.5 backdrop-blur">
+          {CAMERA_VIEWS.map((view) => (
+            <button
+              key={view.id}
+              type="button"
+              onClick={() => setCameraView(view.id)}
+              className={`rounded px-2 py-1 text-[11px] font-medium transition ${
+                cameraView === view.id
+                  ? "bg-zinc-100 text-zinc-950"
+                  : "text-zinc-400 hover:text-zinc-100"
+              }`}
+              title={`${view.label} view`}
+            >
+              {view.label}
+            </button>
+          ))}
         </div>
       )}
 
@@ -2153,14 +2257,21 @@ export function Viewport3D({ readOnly = false }: { readOnly?: boolean }) {
               />
             </>
           ) : (
-            <OrbitControls
-              makeDefault
-              enabled={!isDraggingGizmo}
-              target={[3, 0.8, 2.25]}
-              maxPolarAngle={Math.PI / 2 - 0.05}
-              minDistance={2.5}
-              maxDistance={26}
-            />
+            <>
+              <OrbitControls
+                ref={orbitControls as never}
+                makeDefault
+                enabled={!isDraggingGizmo}
+                target={roomCenter}
+                maxPolarAngle={Math.PI / 2 - 0.05}
+                minDistance={2.5}
+                maxDistance={26}
+              />
+              <CameraViewRig
+                controlsRef={orbitControls}
+                roomCenter={roomCenter}
+              />
+            </>
           )}
         </Canvas>
       )}
