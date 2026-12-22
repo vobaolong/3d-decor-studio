@@ -13,7 +13,7 @@ const ShareViewer = dynamic(
         Loading 3D preview...
       </div>
     ),
-  }
+  },
 );
 
 function ShareContent() {

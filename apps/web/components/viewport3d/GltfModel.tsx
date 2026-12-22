@@ -13,7 +13,10 @@ interface ErrorBoundaryState {
   hasError: boolean;
 }
 
-class ModelErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+class ModelErrorBoundary extends Component<
+  ErrorBoundaryProps,
+  ErrorBoundaryState
+> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false };
@@ -61,13 +64,15 @@ function LoadedGltf({
     const maxDim = Math.max(size.x, size.y, size.z);
     // Normalize overly huge (cm/mm authored) or tiny models into readable interior scale
     const scaleFactor =
-      maxDim > 0 && (maxDim > 4.2 || maxDim < 0.25) ? targetMaxSize / maxDim : 1;
+      maxDim > 0 && (maxDim > 4.2 || maxDim < 0.25)
+        ? targetMaxSize / maxDim
+        : 1;
 
     clone.scale.multiplyScalar(scaleFactor);
     clone.position.set(
       -center.x * scaleFactor,
       -box.min.y * scaleFactor,
-      -center.z * scaleFactor
+      -center.z * scaleFactor,
     );
     return clone;
   }, [scene, castShadow, targetMaxSize]);
@@ -89,7 +94,11 @@ export function GltfModel({
   return (
     <ModelErrorBoundary fallback={fallback}>
       <Suspense fallback={fallback}>
-        <LoadedGltf url={url} castShadow={castShadow} targetMaxSize={targetMaxSize} />
+        <LoadedGltf
+          url={url}
+          castShadow={castShadow}
+          targetMaxSize={targetMaxSize}
+        />
       </Suspense>
     </ModelErrorBoundary>
   );

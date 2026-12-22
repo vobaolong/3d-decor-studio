@@ -22,16 +22,28 @@ export function BomDialog() {
   const summary = useMemo(() => {
     const floor = scene.floors[0];
     if (!floor) {
-      return { floorArea: 0, totalWallLength: 0, netWallArea: 0, openings: 0, rows: [] as { assetId: string; name: string; qty: number }[] };
+      return {
+        floorArea: 0,
+        totalWallLength: 0,
+        netWallArea: 0,
+        openings: 0,
+        rows: [] as { assetId: string; name: string; qty: number }[],
+      };
     }
-    const floorArea = floor.rooms.reduce((acc, r) => acc + computePolygonArea(r.nodeIds, floor.nodes), 0);
+    const floorArea = floor.rooms.reduce(
+      (acc, r) => acc + computePolygonArea(r.nodeIds, floor.nodes),
+      0,
+    );
     let totalWallLength = 0;
     let netWallArea = 0;
     let openings = 0;
     for (const w of floor.walls) {
       const len = wallLength(w, floor.nodes);
       totalWallLength += len;
-      const openingArea = w.openings.reduce((acc, o) => acc + o.width * o.height, 0);
+      const openingArea = w.openings.reduce(
+        (acc, o) => acc + o.width * o.height,
+        0,
+      );
       openings += w.openings.length;
       netWallArea += Math.max(0, len * w.height - openingArea);
     }
@@ -53,12 +65,26 @@ export function BomDialog() {
     const lines = [
       ["Section", "Item", "Value", "Unit"].join(","),
       ["Space", "Floor Area", summary.floorArea.toFixed(2), "m2"].join(","),
-      ["Space", "Total Wall Length", summary.totalWallLength.toFixed(2), "m"].join(","),
-      ["Space", "Net Paintable Wall Area", summary.netWallArea.toFixed(2), "m2"].join(","),
+      [
+        "Space",
+        "Total Wall Length",
+        summary.totalWallLength.toFixed(2),
+        "m",
+      ].join(","),
+      [
+        "Space",
+        "Net Paintable Wall Area",
+        summary.netWallArea.toFixed(2),
+        "m2",
+      ].join(","),
       ["Space", "Doors & Windows", String(summary.openings), "count"].join(","),
-      ...summary.rows.map((r) => ["Furniture", `"${r.name}"`, String(r.qty), "pcs"].join(",")),
+      ...summary.rows.map((r) =>
+        ["Furniture", `"${r.name}"`, String(r.qty), "pcs"].join(","),
+      ),
     ];
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob([lines.join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -79,7 +105,9 @@ export function BomDialog() {
         <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
           <div className="flex items-center gap-2">
             <FileSpreadsheet className="h-4 w-4 text-sky-400" />
-            <h2 className="text-sm font-semibold text-zinc-100">Bill of Materials (BOM)</h2>
+            <h2 className="text-sm font-semibold text-zinc-100">
+              Bill of Materials (BOM)
+            </h2>
           </div>
           <button
             type="button"
@@ -93,14 +121,30 @@ export function BomDialog() {
         <div className="space-y-4 p-4">
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {[
-              { label: "Floor Area", value: formatArea(summary.floorArea, unit) },
-              { label: "Wall Length", value: formatLength(summary.totalWallLength, unit) },
-              { label: "Net Wall Area", value: `${summary.netWallArea.toFixed(1)} m²` },
+              {
+                label: "Floor Area",
+                value: formatArea(summary.floorArea, unit),
+              },
+              {
+                label: "Wall Length",
+                value: formatLength(summary.totalWallLength, unit),
+              },
+              {
+                label: "Net Wall Area",
+                value: `${summary.netWallArea.toFixed(1)} m²`,
+              },
               { label: "Openings", value: String(summary.openings) },
             ].map((stat) => (
-              <div key={stat.label} className="rounded-lg border border-zinc-800 bg-zinc-900/70 p-2.5">
-                <div className="text-[10px] tracking-wide text-zinc-500 uppercase">{stat.label}</div>
-                <div className="mt-1 tabular-nums text-sm font-semibold text-zinc-100">{stat.value}</div>
+              <div
+                key={stat.label}
+                className="rounded-lg border border-zinc-800 bg-zinc-900/70 p-2.5"
+              >
+                <div className="text-[10px] tracking-wide text-zinc-500 uppercase">
+                  {stat.label}
+                </div>
+                <div className="mt-1 tabular-nums text-sm font-semibold text-zinc-100">
+                  {stat.value}
+                </div>
               </div>
             ))}
           </div>
@@ -118,8 +162,12 @@ export function BomDialog() {
                 {summary.rows.map((row) => (
                   <tr key={row.assetId} className="text-zinc-200">
                     <td className="px-3 py-2">{row.name}</td>
-                    <td className="px-3 py-2 font-mono text-[11px] text-zinc-500">{row.assetId}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{row.qty}</td>
+                    <td className="px-3 py-2 font-mono text-[11px] text-zinc-500">
+                      {row.assetId}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {row.qty}
+                    </td>
                   </tr>
                 ))}
               </tbody>

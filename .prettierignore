@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+dist/
+build/
+target/
+coverage/
+local_dev.db
+*.db
+*.sqlite
+*.sqlite3
+package-lock.json
+services/api/package-lock.json

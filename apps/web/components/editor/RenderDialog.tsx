@@ -1,7 +1,17 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Camera, CheckCircle2, Download, Loader2, Moon, Sparkles, Sun, Sunset, X } from "lucide-react";
+import {
+  Camera,
+  CheckCircle2,
+  Download,
+  Loader2,
+  Moon,
+  Sparkles,
+  Sun,
+  Sunset,
+  X,
+} from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import type { RenderJobType, RenderLightingPreset } from "@/lib/api/schema";
 import { useEditorStore } from "@/stores/useEditorStore";
@@ -14,7 +24,12 @@ const RESOLUTION_OPTIONS: {
 }[] = [
   { id: "image_hd", label: "HD 1080p", size: "1920 × 1080", credits: 1 },
   { id: "image_4k", label: "4K Ultra", size: "3840 × 2160", credits: 3 },
-  { id: "panorama_360", label: "360° Panorama", size: "4096 × 2048", credits: 4 },
+  {
+    id: "panorama_360",
+    label: "360° Panorama",
+    size: "4096 × 2048",
+    credits: 4,
+  },
 ];
 
 const LIGHTING_OPTIONS: {
@@ -23,7 +38,11 @@ const LIGHTING_OPTIONS: {
   icon: React.ReactNode;
 }[] = [
   { id: "daylight", label: "Daylight", icon: <Sun className="h-3.5 w-3.5" /> },
-  { id: "golden_hour", label: "Golden Hour", icon: <Sunset className="h-3.5 w-3.5" /> },
+  {
+    id: "golden_hour",
+    label: "Golden Hour",
+    icon: <Sunset className="h-3.5 w-3.5" />,
+  },
   { id: "evening", label: "Evening", icon: <Moon className="h-3.5 w-3.5" /> },
 ];
 
@@ -53,7 +72,8 @@ export function RenderDialog({ projectId }: { projectId: string }) {
 
   if (!open) return null;
 
-  const selectedOption = RESOLUTION_OPTIONS.find((r) => r.id === jobType) ?? RESOLUTION_OPTIONS[0];
+  const selectedOption =
+    RESOLUTION_OPTIONS.find((r) => r.id === jobType) ?? RESOLUTION_OPTIONS[0];
 
   const captureCanvasSnapshot = (): string | null => {
     const canvas = document.querySelector("canvas");
@@ -82,7 +102,7 @@ export function RenderDialog({ projectId }: { projectId: string }) {
         projectId,
         { job_type: jobType, lighting_preset: lighting },
         idempotencyKey,
-        "local:ws-demo:editor"
+        "local:ws-demo:editor",
       );
       setJobId(job.id);
       setJobSource("cloud");
@@ -101,7 +121,9 @@ export function RenderDialog({ projectId }: { projectId: string }) {
     if (snapshot) {
       setPreviewUrl(snapshot);
     } else {
-      setCaptureNote("Switch to Split or 3D view before rendering to capture a live PNG snapshot.");
+      setCaptureNote(
+        "Switch to Split or 3D view before rendering to capture a live PNG snapshot.",
+      );
     }
     setPhase("done");
   };
@@ -126,7 +148,9 @@ export function RenderDialog({ projectId }: { projectId: string }) {
         <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-sky-400" />
-            <h2 className="text-sm font-semibold text-zinc-100">Cloud Render</h2>
+            <h2 className="text-sm font-semibold text-zinc-100">
+              Cloud Render
+            </h2>
           </div>
           <button
             type="button"
@@ -139,7 +163,9 @@ export function RenderDialog({ projectId }: { projectId: string }) {
 
         <div className="space-y-4 p-4 text-xs">
           <div className="space-y-2">
-            <p className="text-[11px] font-medium tracking-wide text-zinc-400 uppercase">Resolution</p>
+            <p className="text-[11px] font-medium tracking-wide text-zinc-400 uppercase">
+              Resolution
+            </p>
             <div className="grid grid-cols-3 gap-2">
               {RESOLUTION_OPTIONS.map((opt) => (
                 <button
@@ -154,7 +180,9 @@ export function RenderDialog({ projectId }: { projectId: string }) {
                   }`}
                 >
                   <div className="font-medium">{opt.label}</div>
-                  <div className="tabular-nums text-[10px] text-zinc-500">{opt.size}</div>
+                  <div className="tabular-nums text-[10px] text-zinc-500">
+                    {opt.size}
+                  </div>
                   <div className="mt-1 tabular-nums text-[10px] text-sky-400">
                     {opt.credits} {opt.credits === 1 ? "credit" : "credits"}
                   </div>
@@ -164,7 +192,9 @@ export function RenderDialog({ projectId }: { projectId: string }) {
           </div>
 
           <div className="space-y-2">
-            <p className="text-[11px] font-medium tracking-wide text-zinc-400 uppercase">Lighting Mood (live preview)</p>
+            <p className="text-[11px] font-medium tracking-wide text-zinc-400 uppercase">
+              Lighting Mood (live preview)
+            </p>
             <div className="grid grid-cols-3 gap-2">
               {LIGHTING_OPTIONS.map((opt) => (
                 <button
@@ -208,9 +238,16 @@ export function RenderDialog({ projectId }: { projectId: string }) {
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 font-medium text-emerald-300">
                   <CheckCircle2 className="h-4 w-4" />
-                  Render Ready {jobSource === "local" ? "(Local Preview)" : "(Cloud Job Queued)"}
+                  Render Ready{" "}
+                  {jobSource === "local"
+                    ? "(Local Preview)"
+                    : "(Cloud Job Queued)"}
                 </span>
-                {jobId && <span className="tabular-nums text-[10px] text-zinc-500">#{jobId.slice(0, 8)}</span>}
+                {jobId && (
+                  <span className="tabular-nums text-[10px] text-zinc-500">
+                    #{jobId.slice(0, 8)}
+                  </span>
+                )}
               </div>
               {previewUrl && (
                 <img
@@ -219,10 +256,13 @@ export function RenderDialog({ projectId }: { projectId: string }) {
                   className="max-h-52 w-full rounded-md border border-zinc-800 object-cover"
                 />
               )}
-              {captureNote && <p className="text-[11px] text-amber-300">{captureNote}</p>}
+              {captureNote && (
+                <p className="text-[11px] text-amber-300">{captureNote}</p>
+              )}
               {jobSource === "local" && (
                 <p className="text-[11px] text-zinc-400">
-                  Local snapshot generated directly from the WebGL viewport (cloud GPU worker is not connected yet).
+                  Local snapshot generated directly from the WebGL viewport
+                  (cloud GPU worker is not connected yet).
                 </p>
               )}
             </div>
@@ -231,7 +271,8 @@ export function RenderDialog({ projectId }: { projectId: string }) {
 
         <div className="flex items-center justify-between border-t border-zinc-800 bg-zinc-950 px-4 py-3">
           <span className="tabular-nums text-[11px] text-zinc-500">
-            Estimated cost: {selectedOption.credits} {selectedOption.credits === 1 ? "credit" : "credits"}
+            Estimated cost: {selectedOption.credits}{" "}
+            {selectedOption.credits === 1 ? "credit" : "credits"}
           </span>
           <div className="flex items-center gap-2">
             {phase === "done" && previewUrl && (

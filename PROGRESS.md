@@ -30,6 +30,10 @@
 - `[x]` P7.1 — Procedural PBR textures (`textures.ts`), upgraded `RoundedBox` furniture + baseboards + window mullions + ajar door + ACES tone mapping.
 - `[x]` P7.2 — Real `.glb`/`.gltf` loader (`GltfModel.tsx` with auto-scale/grounding + `ErrorBoundary` + `Suspense`), `useAssetStore`, drag-and-drop local `.glb` importer in Catalog sidebar, and `<Environment>` HDRI IBL reflections.
 
+## Tooling
+
+- 2026-12-22: Added Prettier 3.10.3 as workspace-root dev dependency (exact). `.prettierrc.json` (semi, double quotes, tab 2, trailing comma all) + `.prettierignore` (node_modules, builds, DB, lock files). Scripts `pnpm format` / `pnpm format:check` added to root `package.json`. `pnpm format:check` passes — all matched files, including the 38 files you currently have modified, already match Prettier style. Did not run format-wide to avoid bloating your in-progress diff.
+
 ## Decisions & Notes
 
 - Database locked to **Turso (`libSQL`)**; `StudioRepositories` trait keeps Neon PostgreSQL swappable.

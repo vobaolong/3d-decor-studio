@@ -32,8 +32,16 @@ export function FloorPlanner2D() {
 
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [drawStart, setDrawStart] = useState<{ x: number; y: number; nodeId?: string } | null>(null);
-  const [hoverPoint, setHoverPoint] = useState<{ x: number; y: number; nodeId?: string } | null>(null);
+  const [drawStart, setDrawStart] = useState<{
+    x: number;
+    y: number;
+    nodeId?: string;
+  } | null>(null);
+  const [hoverPoint, setHoverPoint] = useState<{
+    x: number;
+    y: number;
+    nodeId?: string;
+  } | null>(null);
   const [draggingObjId, setDraggingObjId] = useState<string | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const panOrigin = useRef({ clientX: 0, clientY: 0, panX: 0, panY: 0 });
@@ -72,29 +80,56 @@ export function FloorPlanner2D() {
       const snapped = snapPoint(raw.x, raw.y, {}, snapEnabled);
       const obj = floor.objects.find((o) => o.id === draggingObjId);
       if (obj) {
-        updateObject(draggingObjId, { position: [snapped.x, obj.position[1], snapped.y] });
+        updateObject(draggingObjId, {
+          position: [snapped.x, obj.position[1], snapped.y],
+        });
       }
       return;
     }
 
     if (tool === "wall") {
-      const snapped = snapPoint(raw.x, raw.y, floor.nodes, snapEnabled, drawStart ?? undefined);
-      setHoverPoint({ x: snapped.x, y: snapped.y, nodeId: snapped.snappedNodeId });
+      const snapped = snapPoint(
+        raw.x,
+        raw.y,
+        floor.nodes,
+        snapEnabled,
+        drawStart ?? undefined,
+      );
+      setHoverPoint({
+        x: snapped.x,
+        y: snapped.y,
+        nodeId: snapped.snappedNodeId,
+      });
     }
   };
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button === 1 || e.button === 2 || (e.button === 0 && e.shiftKey)) {
       setIsPanning(true);
-      panOrigin.current = { clientX: e.clientX, clientY: e.clientY, panX: pan.x, panY: pan.y };
+      panOrigin.current = {
+        clientX: e.clientX,
+        clientY: e.clientY,
+        panX: pan.x,
+        panY: pan.y,
+      };
       return;
     }
 
     if (tool === "wall") {
       const raw = clientToWorld(e.clientX, e.clientY);
-      const snapped = snapPoint(raw.x, raw.y, floor.nodes, snapEnabled, drawStart ?? undefined);
+      const snapped = snapPoint(
+        raw.x,
+        raw.y,
+        floor.nodes,
+        snapEnabled,
+        drawStart ?? undefined,
+      );
       if (!drawStart) {
-        setDrawStart({ x: snapped.x, y: snapped.y, nodeId: snapped.snappedNodeId });
+        setDrawStart({
+          x: snapped.x,
+          y: snapped.y,
+          nodeId: snapped.snappedNodeId,
+        });
       } else {
         const created = addWall(
           drawStart.x,
@@ -102,7 +137,7 @@ export function FloorPlanner2D() {
           snapped.x,
           snapped.y,
           drawStart.nodeId,
-          snapped.snappedNodeId
+          snapped.snappedNodeId,
         );
         if (created) {
           select("wall", created);
@@ -136,7 +171,9 @@ export function FloorPlanner2D() {
 
       {tool === "wall" && (
         <div className="pointer-events-none absolute top-3 right-3 z-10 rounded-md border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] text-sky-300">
-          {drawStart ? "Click end point to place wall (Esc cancels)" : "Click start point to draw a wall"}
+          {drawStart
+            ? "Click end point to place wall (Esc cancels)"
+            : "Click start point to draw a wall"}
         </div>
       )}
 
@@ -152,26 +189,62 @@ export function FloorPlanner2D() {
         className={`h-full w-full ${tool === "wall" ? "cursor-crosshair" : draggingObjId ? "cursor-grabbing" : "cursor-default"}`}
       >
         <defs>
-          <pattern id="grid-minor" width={PX_PER_METER * 0.5} height={PX_PER_METER * 0.5} patternUnits="userSpaceOnUse">
-            <path d={`M ${PX_PER_METER * 0.5} 0 L 0 0 0 ${PX_PER_METER * 0.5}`} fill="none" stroke="#18181b" strokeWidth="1" />
+          <pattern
+            id="grid-minor"
+            width={PX_PER_METER * 0.5}
+            height={PX_PER_METER * 0.5}
+            patternUnits="userSpaceOnUse"
+          >
+            <path
+              d={`M ${PX_PER_METER * 0.5} 0 L 0 0 0 ${PX_PER_METER * 0.5}`}
+              fill="none"
+              stroke="#18181b"
+              strokeWidth="1"
+            />
           </pattern>
-          <pattern id="grid-major" width={PX_PER_METER} height={PX_PER_METER} patternUnits="userSpaceOnUse">
-            <rect width={PX_PER_METER} height={PX_PER_METER} fill="url(#grid-minor)" />
-            <path d={`M ${PX_PER_METER} 0 L 0 0 0 ${PX_PER_METER}`} fill="none" stroke="#27272a" strokeWidth="1.2" />
+          <pattern
+            id="grid-major"
+            width={PX_PER_METER}
+            height={PX_PER_METER}
+            patternUnits="userSpaceOnUse"
+          >
+            <rect
+              width={PX_PER_METER}
+              height={PX_PER_METER}
+              fill="url(#grid-minor)"
+            />
+            <path
+              d={`M ${PX_PER_METER} 0 L 0 0 0 ${PX_PER_METER}`}
+              fill="none"
+              stroke="#27272a"
+              strokeWidth="1.2"
+            />
           </pattern>
         </defs>
 
-        <rect x={-5000} y={-5000} width={10000} height={10000} fill="url(#grid-major)" />
+        <rect
+          x={-5000}
+          y={-5000}
+          width={10000}
+          height={10000}
+          fill="url(#grid-major)"
+        />
 
         {/* Rooms */}
         {floor.rooms.map((room) => {
-          const pts = room.nodeIds
-            .map((id) => floor.nodes[id])
-            .filter(Boolean);
+          const pts = room.nodeIds.map((id) => floor.nodes[id]).filter(Boolean);
           if (pts.length < 3) return null;
-          const d = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x * PX_PER_METER} ${p.y * PX_PER_METER}`).join(" ") + " Z";
-          const cx = (pts.reduce((acc, p) => acc + p.x, 0) / pts.length) * PX_PER_METER;
-          const cy = (pts.reduce((acc, p) => acc + p.y, 0) / pts.length) * PX_PER_METER;
+          const d =
+            pts
+              .map(
+                (p, i) =>
+                  `${i === 0 ? "M" : "L"} ${p.x * PX_PER_METER} ${p.y * PX_PER_METER}`,
+              )
+              .join(" ") + " Z";
+          const cx =
+            (pts.reduce((acc, p) => acc + p.x, 0) / pts.length) * PX_PER_METER;
+          const cy =
+            (pts.reduce((acc, p) => acc + p.y, 0) / pts.length) * PX_PER_METER;
           const area = computePolygonArea(room.nodeIds, floor.nodes);
           const floorMat = getMaterialById(room.floorMaterialId);
           const isSelected = selectedKind === "room" && selectedId === room.id;
@@ -192,10 +265,24 @@ export function FloorPlanner2D() {
                 stroke={isSelected ? "#38bdf8" : "none"}
                 strokeWidth={2}
               />
-              <text x={cx} y={cy - 4} textAnchor="middle" fill="#e4e4e7" fontSize="13" fontWeight="600">
+              <text
+                x={cx}
+                y={cy - 4}
+                textAnchor="middle"
+                fill="#e4e4e7"
+                fontSize="13"
+                fontWeight="600"
+              >
                 {room.name}
               </text>
-              <text x={cx} y={cy + 14} textAnchor="middle" fill="#a1a1aa" fontSize="11" className="tabular-nums">
+              <text
+                x={cx}
+                y={cy + 14}
+                textAnchor="middle"
+                fill="#a1a1aa"
+                fontSize="11"
+                className="tabular-nums"
+              >
                 {formatArea(area, unit)}
               </text>
             </g>
@@ -298,8 +385,21 @@ export function FloorPlanner2D() {
                 if (op.type === "door") {
                   return (
                     <g key={op.id}>
-                      <rect x={ox} y={-thickPx / 2 - 1} width={ow} height={thickPx + 2} fill="#09090b" />
-                      <line x1={ox} y1={0} x2={ox} y2={ow} stroke="#f59e0b" strokeWidth={2} />
+                      <rect
+                        x={ox}
+                        y={-thickPx / 2 - 1}
+                        width={ow}
+                        height={thickPx + 2}
+                        fill="#09090b"
+                      />
+                      <line
+                        x1={ox}
+                        y1={0}
+                        x2={ox}
+                        y2={ow}
+                        stroke="#f59e0b"
+                        strokeWidth={2}
+                      />
                       <path
                         d={`M ${ox} ${ow} A ${ow} ${ow} 0 0 0 ${ox + ow} 0`}
                         fill="none"
@@ -312,16 +412,46 @@ export function FloorPlanner2D() {
                 }
                 return (
                   <g key={op.id}>
-                    <rect x={ox} y={-thickPx / 2 - 1} width={ow} height={thickPx + 2} fill="#0c4a6e" />
-                    <line x1={ox} y1={0} x2={ox + ow} y2={0} stroke="#38bdf8" strokeWidth={2} />
+                    <rect
+                      x={ox}
+                      y={-thickPx / 2 - 1}
+                      width={ow}
+                      height={thickPx + 2}
+                      fill="#0c4a6e"
+                    />
+                    <line
+                      x1={ox}
+                      y1={0}
+                      x2={ox + ow}
+                      y2={0}
+                      stroke="#38bdf8"
+                      strokeWidth={2}
+                    />
                   </g>
                 );
               })}
 
               {/* Live Dimension Label */}
-              <g transform={`translate(${lenPx / 2}, ${-thickPx / 2 - 12}) rotate(${Math.abs(angleDeg) > 90 ? 180 : 0})`}>
-                <rect x={-26} y={-9} width={52} height={15} rx={3} fill="#09090b" fillOpacity={0.85} />
-                <text x={0} y={2} textAnchor="middle" fill="#a1a1aa" fontSize="9.5" className="tabular-nums">
+              <g
+                transform={`translate(${lenPx / 2}, ${-thickPx / 2 - 12}) rotate(${Math.abs(angleDeg) > 90 ? 180 : 0})`}
+              >
+                <rect
+                  x={-26}
+                  y={-9}
+                  width={52}
+                  height={15}
+                  rx={3}
+                  fill="#09090b"
+                  fillOpacity={0.85}
+                />
+                <text
+                  x={0}
+                  y={2}
+                  textAnchor="middle"
+                  fill="#a1a1aa"
+                  fontSize="9.5"
+                  className="tabular-nums"
+                >
                   {formatLength(len, unit)}
                 </text>
               </g>
@@ -355,7 +485,12 @@ export function FloorPlanner2D() {
               strokeLinecap="round"
               strokeOpacity={0.65}
             />
-            <circle cx={hoverPoint.x * PX_PER_METER} cy={hoverPoint.y * PX_PER_METER} r={5} fill="#38bdf8" />
+            <circle
+              cx={hoverPoint.x * PX_PER_METER}
+              cy={hoverPoint.y * PX_PER_METER}
+              r={5}
+              fill="#38bdf8"
+            />
           </g>
         )}
       </svg>

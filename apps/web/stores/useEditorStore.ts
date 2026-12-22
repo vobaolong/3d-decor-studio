@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { RenderLightingPreset } from "@/lib/api/schema";
 import type { UnitSystem } from "@/lib/geometry/floorplan";
 
-export type ViewMode = "2d" | "split" | "3d";
+export type ViewMode = "2d" | "split" | "3d" | "walk";
 export type EditorTool = "select" | "wall" | "door" | "window";
 export type SelectedKind = "wall" | "room" | "object" | null;
 export type LeftTab = "build" | "catalog" | "materials";

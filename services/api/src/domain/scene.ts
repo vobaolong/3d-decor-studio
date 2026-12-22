@@ -1,8 +1,12 @@
-import { z } from 'zod'
+import { z } from "zod";
 
-export const SceneNodeSchema = z.object({ x: z.number(), y: z.number() }).openapi('SceneNode')
+export const SceneNodeSchema = z
+  .object({ x: z.number(), y: z.number() })
+  .openapi("SceneNode");
 
-export const OpeningTypeSchema = z.enum(['door', 'window']).openapi('OpeningType')
+export const OpeningTypeSchema = z
+  .enum(["door", "window"])
+  .openapi("OpeningType");
 
 export const OpeningSchema = z
   .object({
@@ -14,7 +18,7 @@ export const OpeningSchema = z
     height: z.number(),
     sillHeight: z.number(),
   })
-  .openapi('Opening')
+  .openapi("Opening");
 
 export const WallSchema = z
   .object({
@@ -27,7 +31,7 @@ export const WallSchema = z
     materialRight: z.string().nullish(),
     openings: z.array(OpeningSchema),
   })
-  .openapi('Wall')
+  .openapi("Wall");
 
 export const RoomSchema = z
   .object({
@@ -37,7 +41,7 @@ export const RoomSchema = z
     nodeIds: z.array(z.string()),
     floorMaterialId: z.string().nullish(),
   })
-  .openapi('Room')
+  .openapi("Room");
 
 export const SceneObjectSchema = z
   .object({
@@ -48,7 +52,7 @@ export const SceneObjectSchema = z
     scale: z.tuple([z.number(), z.number(), z.number()]),
     materialOverrides: z.record(z.string(), z.string()).default({}),
   })
-  .openapi('SceneObject')
+  .openapi("SceneObject");
 
 export const FloorSchema = z
   .object({
@@ -60,7 +64,7 @@ export const FloorSchema = z
     rooms: z.array(RoomSchema),
     objects: z.array(SceneObjectSchema),
   })
-  .openapi('Floor')
+  .openapi("Floor");
 
 export const EnvironmentSchema = z
   .object({
@@ -68,7 +72,7 @@ export const EnvironmentSchema = z
     exposure: z.number(),
     sunAzimuth: z.number(),
   })
-  .openapi('Environment')
+  .openapi("Environment");
 
 export const SceneDocumentSchema = z
   .object({
@@ -77,13 +81,13 @@ export const SceneDocumentSchema = z
     floors: z.array(FloorSchema),
     environment: EnvironmentSchema,
   })
-  .openapi('SceneDocument')
+  .openapi("SceneDocument");
 
-export type SceneNode = z.infer<typeof SceneNodeSchema>
-export type Opening = z.infer<typeof OpeningSchema>
-export type Wall = z.infer<typeof WallSchema>
-export type Room = z.infer<typeof RoomSchema>
-export type SceneObject = z.infer<typeof SceneObjectSchema>
-export type Floor = z.infer<typeof FloorSchema>
-export type Environment = z.infer<typeof EnvironmentSchema>
-export type SceneDocument = z.infer<typeof SceneDocumentSchema>
+export type SceneNode = z.infer<typeof SceneNodeSchema>;
+export type Opening = z.infer<typeof OpeningSchema>;
+export type Wall = z.infer<typeof WallSchema>;
+export type Room = z.infer<typeof RoomSchema>;
+export type SceneObject = z.infer<typeof SceneObjectSchema>;
+export type Floor = z.infer<typeof FloorSchema>;
+export type Environment = z.infer<typeof EnvironmentSchema>;
+export type SceneDocument = z.infer<typeof SceneDocumentSchema>;

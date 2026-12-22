@@ -31,7 +31,10 @@ export default function ProjectsPage() {
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-6">
           <div className="flex items-center gap-2.5">
-            <Link href="/" className="flex items-center gap-2 text-sm font-semibold text-white">
+            <Link
+              href="/"
+              className="flex items-center gap-2 text-sm font-semibold text-white"
+            >
               <Box className="h-5 w-5 text-sky-400" />
               Studio3D
             </Link>
@@ -53,15 +56,21 @@ export default function ProjectsPage() {
               key={tpl.id}
               className="flex flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/50 transition hover:border-zinc-700"
             >
-              <div className={`flex h-36 items-end justify-between bg-gradient-to-br p-4 ${tpl.accent}`}>
+              <div
+                className={`flex h-36 items-end justify-between bg-gradient-to-br p-4 ${tpl.accent}`}
+              >
                 <span className="rounded-full border border-zinc-700/80 bg-zinc-950/70 px-2.5 py-0.5 text-[11px] text-zinc-300 tabular-nums">
                   {tpl.area}
                 </span>
                 <Box className="h-10 w-10 text-zinc-200/40" />
               </div>
               <div className="flex flex-1 flex-col p-4">
-                <h2 className="text-sm font-semibold text-zinc-100">{tpl.title}</h2>
-                <p className="mt-1 flex-1 text-xs leading-relaxed text-zinc-400">{tpl.desc}</p>
+                <h2 className="text-sm font-semibold text-zinc-100">
+                  {tpl.title}
+                </h2>
+                <p className="mt-1 flex-1 text-xs leading-relaxed text-zinc-400">
+                  {tpl.desc}
+                </p>
                 <div className="mt-4 flex items-center gap-2">
                   <Link
                     href={`/editor/${tpl.id}`}

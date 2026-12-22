@@ -1,7 +1,16 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Command, FileSpreadsheet, Gauge, Magnet, Search, Sparkles, Sun, X } from "lucide-react";
+import {
+  Command,
+  FileSpreadsheet,
+  Gauge,
+  Magnet,
+  Search,
+  Sparkles,
+  Sun,
+  X,
+} from "lucide-react";
 import { FURNITURE_CATALOG } from "@/lib/geometry/floorplan";
 import { useEditorStore } from "@/stores/useEditorStore";
 import { useSceneStore } from "@/stores/useSceneStore";
@@ -33,25 +42,128 @@ export function CommandPalette() {
 
   const actions = useMemo<ActionItem[]>(() => {
     const core: ActionItem[] = [
-      { id: "mode-2d", label: "Switch to 2D Plan", group: "View", run: () => setMode("2d") },
-      { id: "mode-split", label: "Switch to Split 2D/3D View", group: "View", run: () => setMode("split") },
-      { id: "mode-3d", label: "Switch to 3D Viewport", group: "View", run: () => setMode("3d") },
-      { id: "light-day", label: "Lighting: Daylight", group: "Lighting", run: () => setLightingPreset("daylight") },
-      { id: "light-golden", label: "Lighting: Golden Hour", group: "Lighting", run: () => setLightingPreset("golden_hour") },
-      { id: "light-evening", label: "Lighting: Evening", group: "Lighting", run: () => setLightingPreset("evening") },
-      { id: "tool-select", label: "Select Tool", group: "Tools", shortcut: "V", run: () => setTool("select") },
-      { id: "tool-wall", label: "Draw Wall Tool", group: "Tools", shortcut: "W", run: () => setTool("wall") },
-      { id: "tool-door", label: "Place Door Tool", group: "Tools", run: () => setTool("door") },
-      { id: "tool-window", label: "Place Window Tool", group: "Tools", run: () => setTool("window") },
-      { id: "toggle-snap", label: "Toggle Grid & Node Snap", group: "Preferences", run: () => toggleSnap() },
-      { id: "toggle-ceiling", label: "Toggle Ceiling Visibility", group: "Preferences", run: () => toggleCeiling() },
-      { id: "toggle-lowperf", label: "Toggle Low Performance Mode", group: "Preferences", run: () => toggleLowPerf() },
-      { id: "unit-m", label: "Set Unit: Meters (m)", group: "Units", run: () => setUnit("m") },
-      { id: "unit-cm", label: "Set Unit: Centimeters (cm)", group: "Units", run: () => setUnit("cm") },
-      { id: "unit-mm", label: "Set Unit: Millimeters (mm)", group: "Units", run: () => setUnit("mm") },
-      { id: "unit-ft", label: "Set Unit: Feet & Inches (ft/in)", group: "Units", run: () => setUnit("ft") },
-      { id: "open-render", label: "Open Cloud Render & PNG Snapshot", group: "Export", run: () => setRenderOpen(true) },
-      { id: "open-bom", label: "Open Bill of Materials (BOM) & CSV Export", group: "Export", run: () => setBomOpen(true) },
+      {
+        id: "mode-2d",
+        label: "Switch to 2D Plan",
+        group: "View",
+        run: () => setMode("2d"),
+      },
+      {
+        id: "mode-split",
+        label: "Switch to Split 2D/3D View",
+        group: "View",
+        run: () => setMode("split"),
+      },
+      {
+        id: "mode-3d",
+        label: "Switch to 3D Viewport",
+        group: "View",
+        run: () => setMode("3d"),
+      },
+      {
+        id: "mode-walk",
+        label: "Enter First-Person Walkthrough",
+        group: "View",
+        run: () => setMode("walk"),
+      },
+      {
+        id: "light-day",
+        label: "Lighting: Daylight",
+        group: "Lighting",
+        run: () => setLightingPreset("daylight"),
+      },
+      {
+        id: "light-golden",
+        label: "Lighting: Golden Hour",
+        group: "Lighting",
+        run: () => setLightingPreset("golden_hour"),
+      },
+      {
+        id: "light-evening",
+        label: "Lighting: Evening",
+        group: "Lighting",
+        run: () => setLightingPreset("evening"),
+      },
+      {
+        id: "tool-select",
+        label: "Select Tool",
+        group: "Tools",
+        shortcut: "V",
+        run: () => setTool("select"),
+      },
+      {
+        id: "tool-wall",
+        label: "Draw Wall Tool",
+        group: "Tools",
+        shortcut: "W",
+        run: () => setTool("wall"),
+      },
+      {
+        id: "tool-door",
+        label: "Place Door Tool",
+        group: "Tools",
+        run: () => setTool("door"),
+      },
+      {
+        id: "tool-window",
+        label: "Place Window Tool",
+        group: "Tools",
+        run: () => setTool("window"),
+      },
+      {
+        id: "toggle-snap",
+        label: "Toggle Grid & Node Snap",
+        group: "Preferences",
+        run: () => toggleSnap(),
+      },
+      {
+        id: "toggle-ceiling",
+        label: "Toggle Ceiling Visibility",
+        group: "Preferences",
+        run: () => toggleCeiling(),
+      },
+      {
+        id: "toggle-lowperf",
+        label: "Toggle Low Performance Mode",
+        group: "Preferences",
+        run: () => toggleLowPerf(),
+      },
+      {
+        id: "unit-m",
+        label: "Set Unit: Meters (m)",
+        group: "Units",
+        run: () => setUnit("m"),
+      },
+      {
+        id: "unit-cm",
+        label: "Set Unit: Centimeters (cm)",
+        group: "Units",
+        run: () => setUnit("cm"),
+      },
+      {
+        id: "unit-mm",
+        label: "Set Unit: Millimeters (mm)",
+        group: "Units",
+        run: () => setUnit("mm"),
+      },
+      {
+        id: "unit-ft",
+        label: "Set Unit: Feet & Inches (ft/in)",
+        group: "Units",
+        run: () => setUnit("ft"),
+      },
+      {
+        id: "open-render",
+        label: "Open Cloud Render & PNG Snapshot",
+        group: "Export",
+        run: () => setRenderOpen(true),
+      },
+      {
+        id: "open-bom",
+        label: "Open Bill of Materials (BOM) & CSV Export",
+        group: "Export",
+        run: () => setBomOpen(true),
+      },
     ];
 
     const catalogActions: ActionItem[] = FURNITURE_CATALOG.map((item) => ({
@@ -59,20 +171,40 @@ export function CommandPalette() {
       label: `Place ${item.name}`,
       group: "Catalog",
       run: () => {
-        const id = addObject(item.assetId, [3.0, 0, 2.25]);
+        const id = addObject(item.assetId, [
+          3.0,
+          item.ceilingMounted ? 2.8 : 0,
+          2.25,
+        ]);
         select("object", id);
         setTool("select");
       },
     }));
 
     return [...core, ...catalogActions];
-  }, [addObject, select, setBomOpen, setLightingPreset, setMode, setRenderOpen, setTool, setUnit, toggleCeiling, toggleLowPerf, toggleSnap]);
+  }, [
+    addObject,
+    select,
+    setBomOpen,
+    setLightingPreset,
+    setMode,
+    setRenderOpen,
+    setTool,
+    setUnit,
+    toggleCeiling,
+    toggleLowPerf,
+    toggleSnap,
+  ]);
 
   if (!open) return null;
 
   const q = query.trim().toLowerCase();
   const filtered = q
-    ? actions.filter((a) => a.label.toLowerCase().includes(q) || a.group.toLowerCase().includes(q))
+    ? actions.filter(
+        (a) =>
+          a.label.toLowerCase().includes(q) ||
+          a.group.toLowerCase().includes(q),
+      )
     : actions;
 
   return (
@@ -104,7 +236,9 @@ export function CommandPalette() {
 
         <div className="max-h-80 overflow-y-auto p-1.5">
           {filtered.length === 0 ? (
-            <div className="py-8 text-center text-xs text-zinc-500">No matching commands found.</div>
+            <div className="py-8 text-center text-xs text-zinc-500">
+              No matching commands found.
+            </div>
           ) : (
             filtered.map((item) => (
               <button
@@ -135,7 +269,9 @@ export function CommandPalette() {
                   )}
                   {item.label}
                 </span>
-                <span className="text-[10px] text-zinc-500">{item.shortcut ?? item.group}</span>
+                <span className="text-[10px] text-zinc-500">
+                  {item.shortcut ?? item.group}
+                </span>
               </button>
             ))
           )}

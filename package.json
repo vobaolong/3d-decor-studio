@@ -6,6 +6,11 @@
     "dev": "pnpm --filter web dev",
     "lint": "pnpm --filter web lint",
     "typecheck": "pnpm --filter web typecheck",
-    "build": "pnpm --filter web build"
+    "build": "pnpm --filter web build",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
   }
 }
