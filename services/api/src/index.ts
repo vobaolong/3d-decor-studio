@@ -14,14 +14,14 @@ async function main() {
   } catch (err) {
     console.warn(
       'Failed to initialize Turso/libSQL; falling back to in-memory repository:',
-      err instanceof Error ? err.message : err
+      err instanceof Error ? err.message : err,
     )
     repositories = new MemoryRepositories()
   }
 
   const app = createApp({
     repositories,
-    storage: new StubObjectStorage()
+    storage: new StubObjectStorage(),
   })
 
   serve({ fetch: app.fetch, port }, (info) => {
