@@ -2,20 +2,21 @@
 
 **Current Phase:** Phase 7 Completed (Real `.glb` / `.gltf` Importer + HDRI IBL Lighting)
 **Active Database Choice:** `Turso (libSQL)`
-**Last Updated:** 2026-12-21
+**Backend Stack:** `Node.js + Hono (@hono/zod-openapi, @libsql/client)` — ported from Rust/axum on 2026-12-22
+**Last Updated:** 2026-12-22
 
 ## Phase Status Summary
 
-| Phase | Name | Status | Exit Gate Verified |
-| :--- | :--- | :--- | :--- |
-| **Phase 0** | Monorepo Foundation & Shared Contracts | `complete` | Yes |
-| **Phase 1** | Rust Backend API, DB & R2 Storage | `complete` | Yes |
-| **Phase 2** | 2D Floor Planner & 2D→3D Engine | `complete` | Yes (verified in browser) |
-| **Phase 3** | Catalog, Furnish Gizmos, Materials & Share | `complete` | Yes |
-| **Phase 4** | Performance Hardening, BOM & Cloud Render API | `complete` | Yes |
-| **Phase 5** | Live Lighting, Cloud DB Persistence & Polish | `complete` | Yes |
-| **Phase 6** | Multi-Room Starter Templates | `complete` | Yes |
-| **Phase 7** | Procedural PBR Textures, `.glb` Loader & HDRI IBL | `complete` | Pending final typecheck |
+| Phase       | Name                                              | Status     | Exit Gate Verified        |
+| :---------- | :------------------------------------------------ | :--------- | :------------------------ |
+| **Phase 0** | Monorepo Foundation & Shared Contracts            | `complete` | Yes                       |
+| **Phase 1** | Rust Backend API, DB & R2 Storage                 | `complete` | Yes                       |
+| **Phase 2** | 2D Floor Planner & 2D→3D Engine                   | `complete` | Yes (verified in browser) |
+| **Phase 3** | Catalog, Furnish Gizmos, Materials & Share        | `complete` | Yes                       |
+| **Phase 4** | Performance Hardening, BOM & Cloud Render API     | `complete` | Yes                       |
+| **Phase 5** | Live Lighting, Cloud DB Persistence & Polish      | `complete` | Yes                       |
+| **Phase 6** | Multi-Room Starter Templates                      | `complete` | Yes                       |
+| **Phase 7** | Procedural PBR Textures, `.glb` Loader & HDRI IBL | `complete` | Pending final typecheck   |
 
 ## Task Log
 
@@ -33,3 +34,4 @@
 
 - Database locked to **Turso (`libSQL`)**; `StudioRepositories` trait keeps Neon PostgreSQL swappable.
 - `services/api` listens on port `8080`; `apps/web` listens on port `3000`.
+- 2026-12-22: Backend ported from Rust (axum) to Node.js + Hono. All 12 v1 routes, error envelope, optimistic locking, idempotency, BOM, share, assets, and OpenAPI spec ported 1:1. Rust sources (`*.rs`, `Cargo.toml`) removed. Verified: `npx vitest run` 11/11 pass, `tsc --noEmit` clean, live smoke test on :8080. `pnpm dev` for the API now runs `tsx watch src/index.ts` inside `services/api` (installed via npm; `services/api` is intentionally outside the pnpm workspace).

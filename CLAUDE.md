@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Autonomous engineering guide for this 3D interior design platform (Coohom-like): **Next.js (App Router, TypeScript)**, **shadcn/ui**, **Three.js (`@react-three/fiber`)**, **Rust (`axum`)**, **Turso (`libSQL`) / Neon PostgreSQL**, **Cloudflare R2**, and **Upstash Redis**.
+Autonomous engineering guide for this 3D interior design platform (Coohom-like): **Next.js (App Router, TypeScript)**, **shadcn/ui**, **Three.js (`@react-three/fiber`)**, **Node.js + Hono (`@hono/zod-openapi`)**, **Turso (`libSQL`) / Neon PostgreSQL**, **Cloudflare R2**, and **Upstash Redis**.
 
 ## 1. Source of Truth Docs (Read Before Editing)
 
@@ -18,7 +18,7 @@ Always follow the `phase-executor` skill (`.claude/skills/phase-executor/SKILL.m
 1. Read `PROGRESS.md` and the active phase in `docs/PHASES.md`.
 2. Pick the **single next unblocked task** and keep changes minimal and strictly scoped to it.
 3. Load the relevant domain skill before writing code:
-   - Rust API / auth / jobs → `.claude/skills/rust-axum-api/SKILL.md`
+   - Node.js/Hono API / auth / jobs → `.claude/skills/rust-axum-api/SKILL.md` (folder name is legacy; content covers the Hono backend)
    - Next.js / shadcn/ui → `.claude/skills/nextjs-shadcn-ui/SKILL.md`
    - 2D Floor Planner / Three.js / R3F → `.claude/skills/threejs-floorplanner/SKILL.md`
    - DB migrations / R2 uploads → `.claude/skills/db-migration-and-r2/SKILL.md`
@@ -33,7 +33,7 @@ Always follow the `phase-executor` skill (`.claude/skills/phase-executor/SKILL.m
 - **No Runtime CSG Booleans for Wall Cutouts:** Use `THREE.Path` holes on 2D `THREE.Shape` before extrusion; rebuild only when dirty flags change.
 - **SSR Isolation for WebGL:** Keep `/editor/[id]` Three.js canvas loaded via `next/dynamic(..., { ssr: false })`.
 - **Optimistic Locking & Idempotency:** `PATCH /api/v1/projects/{id}/scene` must enforce `expected_version` (`409 Conflict` on mismatch). `POST /api/v1/projects/{id}/renders` must honor `Idempotency-Key`.
-- **Repository Traits in Rust:** Keep DB access behind async traits so `libsql` (Turso) and `sqlx` (Neon Postgres) remain swappable.
+- **Swappable Repository Interface:** Keep DB access behind the `StudioRepositories` interface so `@libsql/client` (Turso) and a future Neon Postgres driver remain swappable.
 - **UI Precision:** Use `tabular-nums` on every dimension, coordinate, and area input. Dedicate ≥ 70% of `/editor/[id]` to the viewport.
 - **No Speculative Dependencies:** Do not add new crates/npm packages unless strictly required by the active task; justify them briefly in `PROGRESS.md`.
 - **Strict Cleanup:** Dispose custom Three.js geometries, materials, and textures on unmount to prevent WebGL memory leaks.
@@ -49,10 +49,11 @@ pnpm --filter web typecheck
 pnpm --filter web build
 
 # Backend (services/api)
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cargo run -p api
+cd services/api
+npm install
+npm run typecheck
+npm test
+npm run dev
 ```
 
 ## 5. Escalation / Stop Conditions

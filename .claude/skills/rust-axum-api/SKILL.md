@@ -1,24 +1,24 @@
 ---
 name: rust-axum-api
-description: Use when creating or modifying Rust Axum backend routes, domain types, repository traits, authentication middleware, error handling, or OpenAPI specs in services/api.
+description: Use when creating or modifying Node.js + Hono backend routes, domain schemas, repository interfaces, authentication middleware, error handling, or OpenAPI specs in services/api. (Legacy skill name; backend was ported from Rust/axum to Hono on 2026-12-22.)
 ---
 
-# Rust Axum Backend Standards
+# Node.js + Hono Backend Standards
 
 ## Architecture
 
-- Separate layers cleanly: `routes/` (HTTP + extractors) → `services/` (business rules, quota, version checks) → `repositories/` (async traits) → `infra/` (Turso `libsql`, Neon `sqlx`, R2 `aws-sdk-s3`, Redis).
-- Keep all database queries inside `repositories/` or `infra/`; handlers never execute raw SQL.
+- Layers: `src/routes/definitions.ts` (route definitions + zod schemas) → `src/app.ts` (handlers, auth guards) → `src/repositories.ts` / `src/libsql_repo.ts` (data access behind the `StudioRepositories` interface) → `src/storage.ts` (R2 presign stub).
+- Keep all database queries inside the repository implementations; handlers never execute raw SQL.
 
 ## Required Patterns
 
-- **Errors:** Define a single `AppError` enum implementing `IntoResponse` that emits the standard envelope from `docs/API_AND_SCHEMA_CONVENTIONS.md`. Never use `.unwrap()` or `.expect()` in request paths.
-- **IDs & Time:** Generate `UUIDv7` IDs and store UTC Unix milliseconds (`i64`).
-- **Concurrency:** `PATCH /projects/{id}/scene` must compare `expected_version` atomically in the `UPDATE ... WHERE id = ? AND scene_version = ?` query and return `409 Conflict` when 0 rows update.
-- **Idempotency:** Support `Idempotency-Key` on `POST /renders` to prevent duplicate credit deductions.
-- **Validation:** Validate request payloads with `validator` (bounds on dimensions, file sizes, MIME types, pagination limits).
-- **OpenAPI:** Annotate every public endpoint and DTO with `utoipa`. Keep `scene.rs` strictly aligned with `packages/scene-schema`.
+- **Errors:** Throw the shared `AppError` class (`src/error.ts`) which emits the standard envelope from `docs/API_AND_SCHEMA_CONVENTIONS.md` via `app.onError`. Never leak raw errors to clients.
+- **IDs & Time:** Generate `UUIDv7` IDs (`uuid` package `v7`) and store UTC Unix milliseconds (`Date.now()`).
+- **Concurrency:** `PATCH /projects/{id}/scene` must compare `expected_version` atomically in the `UPDATE ... WHERE id = ? AND scene_version = ?` query and return `409 Conflict` with `VERSION_CONFLICT` details when 0 rows update.
+- **Idempotency:** Honor `Idempotency-Key` on `POST /renders` (scoped per workspace) to prevent duplicate credit deductions.
+- **Validation:** Validate every request payload with zod schemas (`@hono/zod-openapi`); bounds on dimensions, file sizes, MIME types.
+- **OpenAPI:** Every public endpoint and DTO is defined with `createRoute` + zod in `src/routes/definitions.ts`; spec exports at `GET /api/v1/openapi.json`. Keep `src/domain/scene.ts` strictly aligned with `packages/scene-schema`.
 
 ## Testing
 
-- Write unit tests for geometry/BOM/version logic and Axum integration tests (`tower::ServiceExt::oneshot`) covering happy path, `401`, `403`, `404`, and `409 Conflict`.
+- Write unit tests for geometry/BOM/version logic and integration tests via `app.request(...)` (Hono's built-in fetch-based testing) covering happy path, `401`, `403`, `404`, and `409 Conflict`. Run with `npm test` (vitest) inside `services/api`.

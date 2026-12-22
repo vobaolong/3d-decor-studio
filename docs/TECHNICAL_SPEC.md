@@ -3,7 +3,7 @@
 **Version:** 1.0.0
 **Date:** December 21, 2026
 **Project Name (Placeholder):** `[Project Name — e.g., Ruang3D / HomeCraft]`
-**Core Stack:** Next.js (App Router, TypeScript) · shadcn/ui · Three.js (`@react-three/fiber`) · Rust (`axum`) · Turso (`libSQL`) / Neon PostgreSQL · Cloudflare R2 · Upstash Redis
+**Core Stack:** Next.js (App Router, TypeScript) · shadcn/ui · Three.js (`@react-three/fiber`) · Node.js + Hono · Turso (`libSQL`) / Neon PostgreSQL · Cloudflare R2 · Upstash Redis
 
 ---
 
@@ -57,7 +57,7 @@ For a 3D design platform built on Rust and cloud infrastructure, storage workloa
 ```mermaid
 flowchart LR
     U["User Browser"] --> FE["Next.js App Router + shadcn/ui + Three.js (R3F)"]
-    FE -- "HTTPS REST + SSE/WS" --> API["Rust Backend (Axum + Tokio)"]
+    FE -- "HTTPS REST + SSE/WS" --> API["Backend API (Node.js + Hono)"]
     FE -- "Direct .glb / KTX2 / Render PNG (Presigned URL)" --> R2["Cloudflare R2 + CDN"]
     API --> DB["Turso (libSQL) or Neon PostgreSQL"]
     API --> KV["Upstash Redis / Valkey (Cache + Queue)"]
@@ -73,8 +73,8 @@ flowchart LR
 | :-------------------------- | :---------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
 | **Frontend Web & Shell**    | Next.js 15+ (App Router), TypeScript, Tailwind CSS, `shadcn/ui`, Lucide Icons | Marketing, dashboard, templates, catalog UI, auth flows, billing/quota UI, SSR/SEO                           |
 | **2D/3D Editor Engine**     | Three.js, `@react-three/fiber`, `@react-three/drei`, `zustand` + `zundo`      | 2D drafting overlay (SVG/Konva or orthographic R3F), wall extrusion, gizmos, raycasting, snapping, undo/redo |
-| **Core Backend API**        | Rust (`axum`, `tokio`, `tower-http`, `serde`, `utoipa` OpenAPI)               | Auth/JWT, RBAC, CRUD for projects/scenes/snapshots, catalog search, R2 presigned URLs, quota enforcement     |
-| **Realtime Layer**          | Axum SSE / WebSocket                                                          | Push cloud render progress, AI job status, and auto-save conflict notifications                              |
+| **Core Backend API**        | Node.js + Hono (`@hono/zod-openapi`, `@libsql/client`, `zod`, `uuid` v7)      | Auth/JWT, RBAC, CRUD for projects/scenes/snapshots, catalog search, R2 presigned URLs, quota enforcement     |
+| **Realtime Layer**          | Hono SSE / WebSocket                                                          | Push cloud render progress, AI job status, and auto-save conflict notifications                              |
 | **Compute / Render Worker** | Rust job consumer + GPU container (Blender Cycles / headless WebGPU)          | Load scene JSON + `.glb` assets, render 4K/360° equirectangular panoramas, upload outputs to R2              |
 | **Storage & Cloud Infra**   | Cloudflare R2, Turso/Neon, Upstash Redis, Fly.io / Railway / AWS              | Zero-egress asset storage, persistence, caching/queues, autoscaling compute                                  |
 
@@ -102,12 +102,12 @@ apps/
       useEditorStore.ts # Active mode (2d/3d/split), tool, unit, grid snap
     lib/
       geometry/         # Wall graph solver, polygon triangulation, AABB/OBB collision
-      api/              # OpenAPI typed client generated from Rust (utoipa)
+      api/              # OpenAPI typed client generated from @hono/zod-openapi spec
 services/
-  api/                  # Rust Axum API server
+  api/                  # Node.js + Hono API server
   render-worker/        # Rust job consumer + headless render runner
 packages/
-  scene-schema/         # Shared JSON Schema / Zod + Rust serde contracts
+  scene-schema/         # Shared JSON Schema / Zod contracts (frontend + backend)
 ```
 
 ### 4.2. 2D ↔ 3D Sync & Three.js Performance Pipeline
@@ -128,17 +128,19 @@ packages/
 
 ---
 
-## 5. Backend Specification (Rust + Axum)
+## 5. Backend Specification (Node.js + Hono)
 
-### 5.1. Recommended Crates
+> 2026-12-22: Backend ported from Rust (axum) to Node.js + Hono. Routes, error envelope, and OpenAPI contract are unchanged.
 
-- **HTTP & Runtime:** `axum`, `tokio`, `tower`, `tower-http` (CORS, `br`/`gzip` compression, request tracing).
-- **Database:** `libsql` (Turso) or `sqlx` (PostgreSQL/Neon) abstracted behind repository traits.
-- **Serialization & Validation:** `serde`, `serde_json`, `validator`, `uuid` (UUIDv7 for time-sortable primary keys).
-- **Auth & Security:** `jsonwebtoken` or `paseto`, `argon2` (if password auth is enabled), OAuth2/OIDC provider.
-- **Object Storage:** `aws-sdk-s3` configured for Cloudflare R2 to issue Presigned PUT/GET URLs.
-- **OpenAPI Codegen:** `utoipa` + `utoipa-swagger-ui` exporting `openapi.json` to auto-generate TypeScript client types for Next.js.
-- **Observability:** `tracing`, `tracing-subscriber` (structured JSON logs), `metrics` / OpenTelemetry.
+### 5.1. Core Dependencies
+
+- **HTTP & Runtime:** `hono` + `@hono/node-server` on Node 22; `hono/cors`, `hono/compress` middleware (replaces `tower-http`).
+- **Database:** `@libsql/client` (Turso) abstracted behind a `StudioRepositories` interface (memory + libSQL implementations; Neon PostgreSQL can be added later).
+- **Validation & Serialization:** `zod` + `@hono/zod-openapi` (request/response schemas), `uuid` (UUIDv7 for time-sortable primary keys).
+- **Auth & Security:** JWT via `jose` (planned; currently dev token format), OAuth2/OIDC provider.
+- **Object Storage:** `@aws-sdk/client-s3` configured for Cloudflare R2 to issue Presigned PUT/GET URLs (stub implementation in dev).
+- **OpenAPI Codegen:** `@hono/zod-openapi` exporting `openapi.json` at `/api/v1/openapi.json` to auto-generate TypeScript client types for Next.js.
+- **Observability:** structured logs; OpenTelemetry when the realtime layer lands.
 
 ### 5.2. Core API Endpoints
 
@@ -328,7 +330,7 @@ Store all internal geometry coordinates in **meters (`m`)** as `f32` to align di
 ## 7. Cloud Rendering Pipeline
 
 1. User frames one or more cameras, chooses resolution (`HD 1080p`, `4K`, or `360° Equirectangular`), and selects a lighting preset.
-2. The Rust API (`POST /renders`) checks workspace credits, inserts a `render_jobs` record (`queued`), and enqueues a message in **Redis Streams / Queue**.
+2. The API (`POST /renders`) checks workspace credits, inserts a `render_jobs` record (`queued`), and enqueues a message in **Redis Streams / Queue**.
 3. **Render Worker** (serverless GPU containers such as RunPod, Modal, or AWS EC2 G5 Spot):
    - Fetches scene JSON plus required `.glb` and HDR files from Cloudflare R2 (with a local LRU disk cache for shared catalog models).
    - Generates a ray-tracing scene via **headless Blender Cycles** (Docker) — optionally evolving to a Rust/WGPU path tracer in P2.
@@ -359,4 +361,4 @@ Store all internal geometry coordinates in **meters (`m`)** as `f32` to align di
 - **Cache/Queue:** **Upstash Redis** (co-located region).
 - **Object Storage:** **Cloudflare R2** + custom CDN domain with `immutable` cache headers on content-hashed assets.
 - **Render Workers:** Scale-to-zero serverless GPUs (pay strictly per render second).
-- **CI/CD:** GitHub Actions running `cargo fmt --check`, `cargo clippy`, `cargo test`, `pnpm lint`, `pnpm typecheck`, and OpenAPI schema drift checks between Rust and TypeScript on every PR.
+- **CI/CD:** GitHub Actions running backend `npm run typecheck` + `npm test` (services/api), `pnpm lint`, `pnpm typecheck`, and OpenAPI schema drift checks between Rust and TypeScript on every PR.

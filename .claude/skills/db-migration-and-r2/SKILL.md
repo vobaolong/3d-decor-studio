@@ -14,7 +14,7 @@ description: Use when writing SQL schema migrations, configuring Turso libSQL or
 
 ## Cloudflare R2 Rules
 
-- Never proxy large `.glb`/texture/render binaries through the Rust API memory. Always issue short-lived Presigned PUT/GET URLs via `aws-sdk-s3`.
+- Never proxy large `.glb`/texture/render binaries through the API server memory. Always issue short-lived Presigned PUT/GET URLs via `aws-sdk-s3`.
 - Validate extension, MIME type, and maximum file size before issuing a presigned upload URL (e.g., `.glb` ≤ 25 MB raw pre-compression, floorplan image ≤ 15 MB).
 - Prefix keys cleanly by scope: `catalog/models/{id}/lod0.glb`, `workspaces/{ws_id}/projects/{proj_id}/scene_v{n}.json`, `renders/{job_id}/output.png`.
 - Apply `Cache-Control: public, max-age=31536000, immutable` on content-hashed public catalog assets.

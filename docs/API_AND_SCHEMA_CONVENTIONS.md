@@ -6,7 +6,7 @@
 - **Timestamps:** Unix epoch milliseconds (`INTEGER` / `i64` UTC) in SQL; ISO-8601 strings allowed only in display DTOs if explicitly documented.
 - **Slugs:** URL-safe lowercase alphanumeric + hyphen (`[a-z0-9-]+`), unique indexed.
 
-## 2. REST Error Envelope (All Rust Axum Endpoints)
+## 2. REST Error Envelope (All Hono API Endpoints)
 
 ```json
 {
@@ -30,8 +30,8 @@ Standard HTTP mapping:
 
 ## 3. OpenAPI Type Sync
 
-1. Annotate every Rust handler/DTO with `utoipa::path` and `ToSchema`.
-2. Export `openapi.json` via the API binary or test helper.
+1. Define every handler route/DTO with `createRoute` + zod schemas (`@hono/zod-openapi`) in `services/api/src/routes/definitions.ts`.
+2. Export `openapi.json` via `GET /api/v1/openapi.json`.
 3. Generate frontend types into `apps/web/lib/api/schema.d.ts` — never hand-duplicate API response interfaces.
 
 ## 4. SQL Migration Rules

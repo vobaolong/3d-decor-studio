@@ -10,9 +10,9 @@ Run only the checks relevant to the touched packages — run **both** when touch
 ## Backend (`services/api`)
 
 ```bash
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cd services/api
+npm run typecheck
+npm test
 ```
 
 ## Frontend (`apps/web`)
@@ -25,7 +25,7 @@ pnpm --filter web build
 
 ## Contract & Manual Sanity Checks
 
-- Confirm `SceneDocument` changes updated both `packages/scene-schema` (Zod) and `services/api/src/domain/scene.rs` (`serde`).
+- Confirm `SceneDocument` changes updated both `packages/scene-schema` (Zod) and `services/api/src/domain/scene.ts` (zod).
 - Confirm no `unwrap()`, `console.log` debug leftovers, hardcoded secrets, or unguarded `ssr` WebGL imports remain in `git diff`.
 - Confirm all new 3D geometries/materials are disposed cleanly on unmount.
 - Report exact commands run and their pass/fail status in your summary.
